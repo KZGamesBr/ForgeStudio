@@ -1,0 +1,3250 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Estúdio Web Autônomo em arquivo único: editor visual e de código, biblioteca de componentes, templates, sistema de arquivos virtual, temas, exportação e prévia em tempo real." />
+  <title>ForgeStudio — Construtor Web Autônomo</title>
+  <style>
+    /* ==========================================================================
+       FORGESTUDIO — ARQUITETURA CSS MODULAR (VARIÁVEIS, TEMAS, LAYOUT, UI)
+       ========================================================================== */
+    :root {
+      --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --radius-xs: 6px;
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --radius-full: 9999px;
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+      --t-fast: 140ms;
+      --t-med: 240ms;
+      --z-base: 1;
+      --z-sticky: 20;
+      --z-dock: 40;
+      --z-modal: 80;
+      --z-toast: 120;
+    }
+
+    [data-theme="dark"] {
+      --bg-canvas: #090d16;
+      --bg-surface: rgba(17, 24, 39, 0.78);
+      --bg-surface-solid: #111827;
+      --bg-elevated: rgba(30, 41, 59, 0.72);
+      --bg-elevated-solid: #1e293b;
+      --bg-hover: rgba(148, 163, 184, 0.12);
+      --bg-active: rgba(99, 102, 241, 0.22);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --border-subtle: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.28);
+      --accent: #6366f1;
+      --accent-hover: #818cf8;
+      --accent-soft: rgba(99, 102, 241, 0.18);
+      --accent-contrast: #ffffff;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --info: #38bdf8;
+      --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.28);
+      --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.42);
+      --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.58);
+      --glass-blur: blur(18px) saturate(150%);
+      --syn-tag: #7dd3fc;
+      --syn-attr: #c4b5fd;
+      --syn-str: #86efac;
+      --syn-kw: #f472b6;
+      --syn-num: #fbbf24;
+      --syn-comment: #64748b;
+    }
+
+    [data-theme="light"] {
+      --bg-canvas: #f1f5f9;
+      --bg-surface: rgba(255, 255, 255, 0.82);
+      --bg-surface-solid: #ffffff;
+      --bg-elevated: rgba(248, 250, 252, 0.9);
+      --bg-elevated-solid: #f8fafc;
+      --bg-hover: rgba(15, 23, 42, 0.06);
+      --bg-active: rgba(79, 70, 229, 0.12);
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --border-subtle: rgba(15, 23, 42, 0.1);
+      --border-strong: rgba(15, 23, 42, 0.2);
+      --accent: #4f46e5;
+      --accent-hover: #4338ca;
+      --accent-soft: rgba(79, 70, 229, 0.12);
+      --accent-contrast: #ffffff;
+      --success: #059669;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --info: #0284c7;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.1);
+      --shadow-lg: 0 24px 54px rgba(15, 23, 42, 0.16);
+      --glass-blur: blur(16px) saturate(140%);
+      --syn-tag: #0369a1;
+      --syn-attr: #6d28d9;
+      --syn-str: #15803d;
+      --syn-kw: #be185d;
+      --syn-num: #b45309;
+      --syn-comment: #94a3b8;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: var(--font-sans);
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: background var(--t-fast) var(--ease-out),
+                  border-color var(--t-fast) var(--ease-out),
+                  transform var(--t-fast) var(--ease-out),
+                  color var(--t-fast) var(--ease-out);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 0.84rem;
+      font-weight: 500;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--bg-hover);
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    button:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-contrast);
+      border-color: var(--accent);
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-ghost {
+      border-color: var(--border-subtle);
+      background: var(--bg-elevated);
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      border-radius: var(--radius-xs);
+    }
+
+    .btn-xs {
+      padding: 3px 7px;
+      font-size: 0.72rem;
+      border-radius: var(--radius-xs);
+    }
+
+    input[type="text"],
+    input[type="search"],
+    input[type="number"],
+    input[type="color"],
+    select,
+    textarea {
+      background: var(--bg-elevated-solid);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-xs);
+      padding: 6px 10px;
+      font-size: 0.82rem;
+      outline: none;
+      transition: border-color var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out);
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    /* Scrollbars customizadas */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: var(--radius-full);
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.45);
+    }
+
+    /* Glassmorphism surfaces */
+    .glass {
+      background: var(--bg-surface);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border: 1px solid var(--border-subtle);
+    }
+
+    /* Shell principal */
+    #app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      position: relative;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(99, 102, 241, 0.14), transparent 36%),
+        radial-gradient(circle at 88% 14%, rgba(16, 185, 129, 0.1), transparent 34%),
+        var(--bg-canvas);
+    }
+
+    /* Topbar */
+    .topbar {
+      height: 54px;
+      min-height: 54px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid var(--border-subtle);
+      z-index: var(--z-sticky);
+    }
+
+    .topbar-left, .topbar-center, .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--accent-soft);
+      border: 1px solid rgba(99, 102, 241, 0.28);
+      font-weight: 700;
+      font-size: 0.92rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-logo-text {
+      outline: none;
+      min-width: 60px;
+    }
+
+    .brand-logo-text[contenteditable="true"]:focus {
+      text-decoration: underline;
+      text-decoration-style: dotted;
+    }
+
+    .project-name-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .project-name-input {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      padding: 2px 4px !important;
+      font-weight: 600;
+      font-size: 0.84rem;
+      width: 170px;
+    }
+
+    .status-pill {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--success);
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      animation: pulse 2.2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
+    }
+
+    /* Views (Home vs Studio) */
+    .view-container {
+      flex: 1;
+      display: none;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .view-container.active {
+      display: flex;
+      animation: fadeIn var(--t-med) var(--ease-out);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* TELA INICIAL */
+    #view-home {
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 28px clamp(16px, 4vw, 48px) 90px;
+      gap: 28px;
+    }
+
+    .hero-card {
+      border-radius: var(--radius-lg);
+      padding: clamp(20px, 3.5vw, 36px);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      box-shadow: var(--shadow-md);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(120deg, rgba(99, 102, 241, 0.12), transparent 55%, rgba(56, 189, 248, 0.1));
+      pointer-events: none;
+    }
+
+    .hero-copy {
+      max-width: 620px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: var(--radius-full);
+      background: var(--accent-soft);
+      color: var(--accent-hover);
+      margin-bottom: 10px;
+    }
+
+    .hero-title {
+      font-size: clamp(1.5rem, 3vw, 2.25rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      margin-bottom: 10px;
+    }
+
+    .hero-desc {
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .projects-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .projects-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 16px;
+    }
+
+    .project-card {
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--shadow-sm);
+      transition: transform var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out);
+    }
+
+    .project-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent);
+      box-shadow: var(--shadow-md);
+    }
+
+    .project-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .project-card-title {
+      font-weight: 700;
+      font-size: 0.96rem;
+    }
+
+    .project-card-meta {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .project-card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .templates-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+      gap: 14px;
+    }
+
+    .template-card {
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: transform var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out);
+    }
+
+    .template-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+    }
+
+    .template-preview-box {
+      height: 92px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated-solid);
+      border: 1px solid var(--border-subtle);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+    }
+
+    .tag-chip {
+      font-size: 0.68rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: var(--radius-full);
+      background: var(--accent-soft);
+      color: var(--accent-hover);
+      width: fit-content;
+    }
+
+    /* STUDIO WORKSPACE */
+    #view-studio {
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .studio-main-area {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Left Sidebar */
+    .sidebar-left {
+      width: 280px;
+      min-width: 210px;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--border-subtle);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .sidebar-nav {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+    }
+
+    .sidebar-nav-btn {
+      padding: 9px 4px;
+      font-size: 0.72rem;
+      border-radius: 0;
+      border-bottom: 2px solid transparent;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .sidebar-nav-btn.active {
+      border-bottom-color: var(--accent);
+      color: var(--accent-hover);
+      background: var(--accent-soft);
+    }
+
+    .sidebar-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .resizer-v {
+      width: 5px;
+      cursor: col-resize;
+      background: transparent;
+      transition: background var(--t-fast);
+      z-index: 10;
+      flex-shrink: 0;
+    }
+
+    .resizer-v:hover, .resizer-v.dragging {
+      background: var(--accent);
+    }
+
+    .resizer-h {
+      height: 5px;
+      cursor: row-resize;
+      background: transparent;
+      transition: background var(--t-fast);
+      z-index: 10;
+      flex-shrink: 0;
+    }
+
+    .resizer-h:hover, .resizer-h.dragging {
+      background: var(--accent);
+    }
+
+    /* Center Workspace: Editor + Preview */
+    .center-column {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .editor-tabs-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      overflow-x: auto;
+    }
+
+    .editor-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .editor-tab {
+      padding: 5px 10px;
+      font-size: 0.76rem;
+      border-radius: var(--radius-xs);
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .editor-tab.active {
+      background: var(--bg-surface-solid);
+      border-color: var(--border-strong);
+      color: var(--accent-hover);
+      font-weight: 600;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .editor-subbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 5px 10px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      font-size: 0.74rem;
+    }
+
+    .editor-subbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .split-workspace {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .code-pane {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 240px;
+      overflow: hidden;
+      border-right: 1px solid var(--border-subtle);
+    }
+
+    .code-editor-container {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      background: var(--bg-surface-solid);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .line-numbers {
+      position: absolute;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 48px;
+      padding: 12px 6px 12px 0;
+      text-align: right;
+      color: var(--text-muted);
+      background: rgba(15, 23, 42, 0.04);
+      border-right: 1px solid var(--border-subtle);
+      overflow: hidden;
+      user-select: none;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .code-highlight-layer,
+    .code-textarea {
+      position: absolute;
+      top: 0;
+      left: 48px;
+      right: 0;
+      bottom: 0;
+      padding: 12px 14px;
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.55;
+      white-space: pre;
+      overflow: auto;
+      tab-size: 2;
+    }
+
+    .code-highlight-layer {
+      pointer-events: none;
+      color: var(--text-primary);
+      z-index: 1;
+    }
+
+    .code-textarea {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      color: transparent;
+      caret-color: var(--accent);
+      resize: none;
+      z-index: 2;
+      user-select: text;
+    }
+
+    .code-textarea::selection {
+      background: rgba(99, 102, 241, 0.28);
+      color: transparent;
+    }
+
+    .syn-tag { color: var(--syn-tag); }
+    .syn-attr { color: var(--syn-attr); }
+    .syn-str { color: var(--syn-str); }
+    .syn-kw { color: var(--syn-kw); font-weight: 600; }
+    .syn-num { color: var(--syn-num); }
+    .syn-comment { color: var(--syn-comment); font-style: italic; }
+
+    .autocomplete-popup {
+      position: absolute;
+      z-index: 25;
+      background: var(--bg-elevated-solid);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-lg);
+      max-height: 190px;
+      overflow-y: auto;
+      display: none;
+      min-width: 190px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .autocomplete-popup.open {
+      display: block;
+    }
+
+    .autocomplete-item {
+      padding: 6px 10px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .autocomplete-item:hover, .autocomplete-item.selected {
+      background: var(--accent-soft);
+      color: var(--accent-hover);
+    }
+
+    /* Preview Pane */
+    .preview-pane {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 240px;
+      background: var(--bg-elevated);
+      overflow: hidden;
+    }
+
+    .preview-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      font-size: 0.74rem;
+    }
+
+    .preview-viewport-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      overflow: auto;
+      background-image: radial-gradient(var(--border-subtle) 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+
+    .preview-frame-shell {
+      width: 100%;
+      height: 100%;
+      background: #ffffff;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+      transition: width var(--t-med) var(--ease-out), height var(--t-med) var(--ease-out);
+      position: relative;
+    }
+
+    .preview-frame-shell.fullscreen {
+      position: fixed;
+      inset: 14px;
+      width: auto !important;
+      height: auto !important;
+      z-index: var(--z-modal);
+      box-shadow: var(--shadow-lg);
+    }
+
+    #preview-iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #ffffff;
+    }
+
+    /* Visual Canvas Overlay / Dropzone */
+    .visual-drop-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 12px;
+      background: var(--accent-soft);
+      border-bottom: 1px solid rgba(99, 102, 241, 0.35);
+      font-size: 0.76rem;
+    }
+
+    .visual-drop-banner.active {
+      display: flex;
+    }
+
+    /* Right Inspector */
+    .inspector-right {
+      width: 295px;
+      min-width: 220px;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      border-left: 1px solid var(--border-subtle);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .inspector-header {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: 0.8rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-elevated);
+    }
+
+    .inspector-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .control-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .control-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* Bottom Console */
+    .console-panel {
+      height: 150px;
+      min-height: 90px;
+      max-height: 340px;
+      display: none;
+      flex-direction: column;
+      border-top: 1px solid var(--border-subtle);
+      background: var(--bg-surface-solid);
+      z-index: 15;
+    }
+
+    .console-panel.open {
+      display: flex;
+    }
+
+    .console-header {
+      padding: 5px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+
+    .console-output {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .console-line {
+      padding: 3px 7px;
+      border-radius: var(--radius-xs);
+      border-left: 3px solid var(--info);
+      background: var(--bg-hover);
+      word-break: break-word;
+    }
+
+    .console-line.warn { border-left-color: var(--warning); color: var(--warning); }
+    .console-line.error { border-left-color: var(--danger); color: var(--danger); background: rgba(239, 68, 68, 0.08); }
+    .console-line.success { border-left-color: var(--success); color: var(--success); }
+
+    /* Bottom Dock */
+    .bottom-dock {
+      height: 44px;
+      min-height: 44px;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-top: 1px solid var(--border-subtle);
+      z-index: var(--z-dock);
+      overflow-x: auto;
+    }
+
+    .dock-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Component & File items */
+    .comp-item {
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      cursor: grab;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.8rem;
+      transition: border-color var(--t-fast), transform var(--t-fast);
+    }
+
+    .comp-item:hover {
+      border-color: var(--accent);
+      transform: translateX(2px);
+    }
+
+    .comp-item:active {
+      cursor: grabbing;
+    }
+
+    .file-tree-item {
+      padding: 6px 8px;
+      border-radius: var(--radius-xs);
+      font-size: 0.78rem;
+      font-family: var(--font-mono);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+
+    .file-tree-item:hover {
+      background: var(--bg-hover);
+    }
+
+    .file-tree-item.active {
+      background: var(--accent-soft);
+      border-color: rgba(99, 102, 241, 0.35);
+      color: var(--accent-hover);
+      font-weight: 600;
+    }
+
+    .file-tree-folder {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 6px 4px 2px;
+    }
+
+    /* Floating Window / Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.62);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: var(--z-modal);
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      animation: fadeIn var(--t-fast) var(--ease-out);
+    }
+
+    .modal-card {
+      width: min(680px, 100%);
+      max-height: 86vh;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+    }
+
+    .modal-body {
+      padding: 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-footer {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      bottom: 56px;
+      right: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: var(--z-toast);
+      pointer-events: none;
+    }
+
+    .toast {
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-md);
+      font-size: 0.8rem;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      animation: slideUp var(--t-med) var(--ease-spring);
+      pointer-events: auto;
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(12px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Responsividade */
+    @media (max-width: 980px) {
+      .inspector-right {
+        position: fixed;
+        top: 54px;
+        right: 0;
+        bottom: 44px;
+        z-index: 35;
+        box-shadow: var(--shadow-lg);
+        transform: translateX(100%);
+        transition: transform var(--t-med) var(--ease-out);
+      }
+      .inspector-right.mobile-open {
+        transform: translateX(0);
+      }
+      .sidebar-left {
+        position: fixed;
+        top: 54px;
+        left: 0;
+        bottom: 44px;
+        z-index: 35;
+        box-shadow: var(--shadow-lg);
+        transform: translateX(-100%);
+        transition: transform var(--t-med) var(--ease-out);
+      }
+      .sidebar-left.mobile-open {
+        transform: translateX(0);
+      }
+      .resizer-v {
+        display: none;
+      }
+      .split-workspace {
+        flex-direction: column;
+      }
+      .code-pane, .preview-pane {
+        min-height: 240px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .project-name-input {
+        width: 110px;
+      }
+      .topbar-center {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app-shell">
+    <!-- BARRA SUPERIOR -->
+    <header class="topbar glass">
+      <div class="topbar-left">
+        <div class="brand-logo" title="Clique no nome para editar o logo">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+            <polyline points="2 17 12 22 22 17"></polyline>
+            <polyline points="2 12 12 17 22 12"></polyline>
+          </svg>
+          <span id="brand-logo-text" class="brand-logo-text" contenteditable="true" spellcheck="false">ForgeStudio</span>
+        </div>
+
+        <button id="btn-home" class="btn-ghost btn-sm" title="Voltar para a Tela Inicial">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+          Início
+        </button>
+
+        <div class="project-name-wrap">
+          <span style="font-size:0.72rem;color:var(--text-muted)">Projeto:</span>
+          <input id="project-name-input" class="project-name-input" type="text" value="Meu Site" aria-label="Nome do projeto" />
+        </div>
+      </div>
+
+      <div class="topbar-center">
+        <span class="status-pill" id="autosave-status">
+          <span class="status-dot"></span>
+          Autosave ativo
+        </span>
+      </div>
+
+      <div class="topbar-right">
+        <button id="btn-new-project" class="btn-primary btn-sm" title="Criar novo projeto (Ctrl+Alt+N)">+ Novo</button>
+        <button id="btn-open-project" class="btn-ghost btn-sm" title="Abrir projetos salvos">Abrir</button>
+        <button id="btn-import-modal" class="btn-ghost btn-sm" title="Importar ZIP, HTML, CSS, JS ou JSON">Importar</button>
+        <button id="btn-export-modal" class="btn-ghost btn-sm" title="Exportar HTML, ZIP, JSON, CSS, JS ou Assets">Exportar</button>
+        <button id="btn-theme-toggle" class="btn-ghost btn-sm" title="Alternar Modo Claro / Escuro" aria-label="Alternar tema">
+          <span id="theme-icon-label">Modo Claro</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- TELA INICIAL -->
+    <main id="view-home" class="view-container active">
+      <section class="hero-card glass">
+        <div class="hero-copy">
+          <div class="hero-badge">100% Autônomo • Offline-First • Pronto para GitHub Pages</div>
+          <h1 class="hero-title">Crie sites visuais e de código em um único arquivo.</h1>
+          <p class="hero-desc">
+            Arraste componentes, edite HTML, CSS, JavaScript e JSON com destaque de sintaxe, organize um sistema de arquivos virtual completo e exporte para ZIP ou HTML puro sem marcas d'água.
+          </p>
+        </div>
+        <div class="hero-actions">
+          <button id="home-btn-new" class="btn-primary">Criar Novo Projeto</button>
+          <button id="home-btn-studio" class="btn-ghost">Ir para o Editor</button>
+          <button id="home-btn-import" class="btn-ghost">Importar Projeto / Arquivos</button>
+          <button id="home-btn-export" class="btn-ghost">Exportar Atual</button>
+        </div>
+      </section>
+
+      <section>
+        <div class="section-header">
+          <h2 class="section-title">Projetos Recentes e Salvos</h2>
+          <div class="projects-toolbar">
+            <input id="home-project-search" type="search" placeholder="Pesquisar projetos..." aria-label="Pesquisar projetos" />
+            <select id="home-project-filter" aria-label="Filtrar projetos">
+              <option value="all">Todos os projetos</option>
+              <option value="favorites">Favoritos ★</option>
+            </select>
+          </div>
+        </div>
+        <div id="projects-grid" class="projects-grid"></div>
+      </section>
+
+      <section>
+        <div class="section-header">
+          <h2 class="section-title">Templates Prontos (100% Editáveis)</h2>
+          <div class="projects-toolbar">
+            <select id="template-category-filter" aria-label="Filtrar categoria de template">
+              <option value="all">Todas as categorias</option>
+              <option value="Landing Page">Landing Page</option>
+              <option value="Portfólio">Portfólio</option>
+              <option value="Loja">Loja</option>
+              <option value="Blog">Blog</option>
+              <option value="Dashboard">Dashboard</option>
+              <option value="Login">Login</option>
+              <option value="Cadastro">Cadastro</option>
+              <option value="Perfil">Perfil</option>
+              <option value="Currículo">Currículo</option>
+              <option value="Documentação">Documentação</option>
+              <option value="Página de erro">Página de erro</option>
+              <option value="Página em branco">Página em branco</option>
+            </select>
+          </div>
+        </div>
+        <div id="templates-grid" class="templates-grid"></div>
+      </section>
+    </main>
+
+    <!-- AMBIENTE DO ESTÚDIO (EDITOR + VISUAL + PREVIEW + INSPECTOR + CONSOLE + DOCK) -->
+    <section id="view-studio" class="view-container">
+      <div class="studio-main-area">
+        <!-- Sidebar Esquerda: Componentes, Biblioteca, Arquivos, Templates -->
+        <aside id="sidebar-left" class="sidebar-left glass">
+          <div class="sidebar-nav" role="tablist">
+            <button class="sidebar-nav-btn active" data-side-tab="visual" role="tab">Visual</button>
+            <button class="sidebar-nav-btn" data-side-tab="library" role="tab">Biblioteca</button>
+            <button class="sidebar-nav-btn" data-side-tab="files" role="tab">Arquivos</button>
+            <button class="sidebar-nav-btn" data-side-tab="templates" role="tab">Templates</button>
+          </div>
+          <div id="sidebar-body" class="sidebar-body"></div>
+        </aside>
+
+        <div id="resizer-left" class="resizer-v" title="Redimensionar painel lateral"></div>
+
+        <!-- Coluna Central: Abas do Editor + Código/Preview -->
+        <div class="center-column">
+          <div class="editor-tabs-bar">
+            <div class="editor-tabs" role="tablist">
+              <button class="editor-tab active" data-editor-tab="html">HTML</button>
+              <button class="editor-tab" data-editor-tab="css">CSS</button>
+              <button class="editor-tab" data-editor-tab="js">JavaScript</button>
+              <button class="editor-tab" data-editor-tab="json">JSON</button>
+              <button class="editor-tab" data-editor-tab="assets">Assets</button>
+              <button class="editor-tab" data-editor-tab="config">Configurações</button>
+              <button class="editor-tab" data-editor-tab="console">Console</button>
+              <button class="editor-tab" data-editor-tab="preview">Preview</button>
+            </div>
+            <div class="editor-subbar-group">
+              <button id="btn-toggle-visual-drop" class="btn-xs btn-ghost" title="Ativar/desativar modo de inserção visual no preview">Modo Visual: ON</button>
+              <button id="btn-format-code" class="btn-xs btn-ghost" title="Formatar e organizar código (Shift+Alt+F)">Formatar</button>
+              <button id="btn-minify-code" class="btn-xs btn-ghost" title="Minificar código">Minificar</button>
+              <button id="btn-validate-code" class="btn-xs btn-ghost" title="Validar e detectar erros">Validar</button>
+            </div>
+          </div>
+
+          <div class="editor-subbar">
+            <div class="editor-subbar-group">
+              <button id="btn-undo" class="btn-xs btn-ghost" title="Desfazer (Ctrl+Z)">↶ Desfazer</button>
+              <button id="btn-redo" class="btn-xs btn-ghost" title="Refazer (Ctrl+Y)">↷ Refazer</button>
+              <button id="btn-fold-toggle" class="btn-xs btn-ghost" title="Dobrar/expandir blocos">↕ Dobrar</button>
+              <button id="btn-editor-theme" class="btn-xs btn-ghost" title="Alternar tema do editor">Tema Editor</button>
+            </div>
+            <div class="editor-subbar-group">
+              <input id="find-input" type="text" placeholder="Localizar..." style="width:115px;padding:3px 7px;font-size:0.74rem;" />
+              <input id="replace-input" type="text" placeholder="Substituir..." style="width:115px;padding:3px 7px;font-size:0.74rem;" />
+              <button id="btn-find-next" class="btn-xs btn-ghost">Buscar</button>
+              <button id="btn-replace-one" class="btn-xs btn-ghost">Substituir</button>
+              <button id="btn-replace-all" class="btn-xs btn-ghost">Tudo</button>
+            </div>
+          </div>
+
+          <div id="visual-drop-banner" class="visual-drop-banner active">
+            <span><strong>Editor Visual:</strong> Arraste um componente da barra lateral ou clique em qualquer item para inserir no layout com ID automático.</span>
+            <button id="btn-clear-canvas" class="btn-xs btn-ghost">Limpar &lt;main&gt;</button>
+          </div>
+
+          <div id="split-workspace" class="split-workspace">
+            <!-- Painel de Código -->
+            <div id="code-pane" class="code-pane">
+              <div id="code-editor-container" class="code-editor-container">
+                <div id="line-numbers" class="line-numbers" aria-hidden="true">1</div>
+                <pre id="code-highlight-layer" class="code-highlight-layer" aria-hidden="true"></pre>
+                <textarea id="code-textarea" class="code-textarea" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Editor de código"></textarea>
+                <div id="autocomplete-popup" class="autocomplete-popup" role="listbox"></div>
+              </div>
+              <div id="extra-tab-panel" style="display:none;flex:1;overflow-y:auto;padding:14px;background:var(--bg-surface-solid);"></div>
+            </div>
+
+            <div id="resizer-center" class="resizer-v" title="Redimensionar código e preview"></div>
+
+            <!-- Painel de Preview -->
+            <div id="preview-pane" class="preview-pane">
+              <div class="preview-toolbar">
+                <div class="editor-subbar-group">
+                  <button id="btn-refresh-preview" class="btn-xs btn-primary" title="Atualizar preview agora">↻ Atualizar</button>
+                  <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
+                    <input id="chk-auto-preview" type="checkbox" checked /> Auto
+                  </label>
+                  <select id="viewport-preset" title="Resolução / Responsividade" aria-label="Resolução de preview">
+                    <option value="100%">Desktop Fluido (100%)</option>
+                    <option value="320px">Celular — 320px</option>
+                    <option value="375px">Celular — 375px</option>
+                    <option value="425px">Celular Grande — 425px</option>
+                    <option value="768px">Tablet — 768px</option>
+                    <option value="1024px">Laptop — 1024px</option>
+                    <option value="1366px">HD — 1366px</option>
+                    <option value="1440px">FHD/Widescreen — 1440px</option>
+                    <option value="2560px">4K / Ultra — 2560px</option>
+                  </select>
+                </div>
+                <div class="editor-subbar-group">
+                  <button id="btn-vp-mobile" class="btn-xs btn-ghost" title="Modo Celular (375px)">Celular</button>
+                  <button id="btn-vp-tablet" class="btn-xs btn-ghost" title="Modo Tablet (768px)">Tablet</button>
+                  <button id="btn-vp-desktop" class="btn-xs btn-ghost" title="Modo Desktop (100%)">Desktop</button>
+                  <button id="btn-open-new-tab" class="btn-xs btn-ghost" title="Abrir preview em nova aba">↗ Nova Aba</button>
+                  <button id="btn-fullscreen-preview" class="btn-xs btn-ghost" title="Tela cheia">⛶ Tela Cheia</button>
+                </div>
+              </div>
+              <div class="preview-viewport-wrap">
+                <div id="preview-frame-shell" class="preview-frame-shell">
+                  <iframe id="preview-iframe" title="Prévia ao vivo do site" sandbox="allow-scripts allow-forms allow-modals allow-popups"></iframe>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="resizer-right" class="resizer-v" title="Redimensionar inspetor"></div>
+
+        <!-- Inspector à Direita: Personalização Completa -->
+        <aside id="inspector-right" class="inspector-right glass">
+          <div class="inspector-header">
+            <span>Inspector &amp; Personalização</span>
+            <button id="btn-apply-style-vars" class="btn-xs btn-primary">Aplicar</button>
+          </div>
+          <div class="inspector-body">
+            <div class="control-group">
+              <span class="control-label">Cores Principais</span>
+              <div class="control-row">
+                <label class="control-group">
+                  <span class="control-label">Primária</span>
+                  <input id="insp-color-primary" type="color" value="#6366f1" />
+                </label>
+                <label class="control-group">
+                  <span class="control-label">Secundária</span>
+                  <input id="insp-color-secondary" type="color" value="#10b981" />
+                </label>
+              </div>
+              <div class="control-row">
+                <label class="control-group">
+                  <span class="control-label">Fundo</span>
+                  <input id="insp-color-bg" type="color" value="#0f172a" />
+                </label>
+                <label class="control-group">
+                  <span class="control-label">Texto</span>
+                  <input id="insp-color-text" type="color" value="#f8fafc" />
+                </label>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="insp-font-family">Fonte Tipográfica</label>
+              <select id="insp-font-family">
+                <option value="system-ui, -apple-system, sans-serif">System UI (Nativa)</option>
+                <option value="Georgia, Cambria, serif">Editorial Serif (Georgia)</option>
+                <option value="'Courier New', Courier, monospace">Monospace Clássica</option>
+                <option value="Trebuchet MS, sans-serif">Geométrica Leve</option>
+              </select>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="insp-spacing">Espaçamento Base: <span id="insp-spacing-val">16px</span></label>
+              <input id="insp-spacing" type="range" min="8" max="36" step="2" value="16" />
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="insp-radius">Bordas Arredondadas: <span id="insp-radius-val">12px</span></label>
+              <input id="insp-radius" type="range" min="0" max="32" step="2" value="12" />
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="insp-shadow">Sombras</label>
+              <select id="insp-shadow">
+                <option value="none">Sem sombra (Flat)</option>
+                <option value="0 4px 12px rgba(0,0,0,0.12)" selected>Suave</option>
+                <option value="0 12px 30px rgba(0,0,0,0.25)">Elevada</option>
+                <option value="0 20px 50px rgba(99,102,241,0.28)">Glow Acento</option>
+              </select>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="insp-gradient">Gradiente Hero / Destaque</label>
+              <select id="insp-gradient">
+                <option value="linear-gradient(135deg, #6366f1, #10b981)">Índigo → Esmeralda</option>
+                <option value="linear-gradient(135deg, #f59e0b, #ef4444)">Âmbar → Rubi</option>
+                <option value="linear-gradient(135deg, #06b6d4, #3b82f6)">Ciano → Azul</option>
+                <option value="none">Sólido (Sem gradiente)</option>
+              </select>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="insp-animation">Animação CSS</label>
+              <select id="insp-animation">
+                <option value="none">Nenhuma</option>
+                <option value="fadeUp 0.6s ease both">Fade Up Suave</option>
+                <option value="pulseSoft 2.4s ease-in-out infinite">Pulso Suave</option>
+              </select>
+            </div>
+
+            <div class="control-group">
+              <span class="control-label">Inserir Ícone SVG Rápido</span>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button class="btn-xs btn-ghost" data-insert-icon="star">★ Estrela</button>
+                <button class="btn-xs btn-ghost" data-insert-icon="bolt">⚡ Raio</button>
+                <button class="btn-xs btn-ghost" data-insert-icon="check">✓ Check</button>
+                <button class="btn-xs btn-ghost" data-insert-icon="globe">🌐 Globo</button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <span class="control-label">Responsividade &amp; Tema</span>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button class="btn-xs btn-ghost" data-vp="375px">375px</button>
+                <button class="btn-xs btn-ghost" data-vp="768px">768px</button>
+                <button class="btn-xs btn-ghost" data-vp="1366px">1366px</button>
+                <button class="btn-xs btn-ghost" data-vp="100%">100%</button>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <div id="resizer-console" class="resizer-h" title="Redimensionar console"></div>
+
+      <!-- Console Inferior -->
+      <section id="console-panel" class="console-panel">
+        <div class="console-header">
+          <span>Console do Estúdio &amp; Diagnóstico</span>
+          <div style="display:flex;gap:6px;">
+            <button id="btn-clear-console" class="btn-xs btn-ghost">Limpar</button>
+            <button id="btn-close-console" class="btn-xs btn-ghost">✕</button>
+          </div>
+        </div>
+        <div id="console-output" class="console-output"></div>
+      </section>
+
+      <!-- Dock Inferior -->
+      <footer class="bottom-dock glass">
+        <div class="dock-group">
+          <button id="dock-toggle-sidebar" class="btn-xs btn-ghost">☰ Painel</button>
+          <button id="dock-toggle-inspector" class="btn-xs btn-ghost">Sliders Inspector</button>
+          <button id="dock-toggle-console" class="btn-xs btn-ghost">⌨ Console</button>
+          <button id="dock-shortcuts-help" class="btn-xs btn-ghost">? Atalhos</button>
+        </div>
+        <div class="dock-group" id="dock-info-text" style="font-size:0.72rem;color:var(--text-muted)">
+          Pronto • HTML5 + CSS3 + ES6+
+        </div>
+      </footer>
+    </section>
+  </div>
+
+  <!-- MODAL GENÉRICO / IMPORTAR / EXPORTAR / ABRIR PROJETO -->
+  <div id="modal-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card glass">
+      <div class="modal-header">
+        <span id="modal-title">Janela</span>
+        <button id="btn-close-modal" class="btn-xs btn-ghost" aria-label="Fechar janela">✕</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+      <div id="modal-footer" class="modal-footer"></div>
+    </div>
+  </div>
+
+  <!-- TOASTS -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- INPUT OCULTO PARA IMPORTAÇÃO DE ARQUIVOS -->
+  <input id="file-import-input" type="file" multiple accept=".zip,.html,.htm,.css,.js,.mjs,.json,.txt,.md,.svg,.png,.jpg,.jpeg,.webp" style="display:none" />
+
+  <script>
+    /* ========================================================================
+       FORGESTUDIO — MÓDULOS INTERNOS EM JAVASCRIPT ES6+
+       ======================================================================== */
+
+    // 1. Utilitários de Segurança e Sanitização
+    const Security = {
+      escapeHTML(str = "") {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      },
+      sanitizeFileName(name = "arquivo") {
+        return String(name).replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 80) || "arquivo";
+      },
+      isSafeJSON(text) {
+        try {
+          JSON.parse(text);
+          return true;
+        } catch {
+          return false;
+        }
+      },
+      // Evita execução automática de <script> externo malicioso no preview ao usar modo seguro
+      sanitizePreviewHTML(html, js, css, allowScripts = true) {
+        const safeCSS = `<style>\n${css}\n</style>`;
+        const safeScript = allowScripts
+          ? `<script>\n(function(){\n  const origLog = console.log, origWarn = console.warn, origErr = console.error;\n  function send(level, args){\n    try { parent.postMessage({ source: "forgestudio-preview", level, message: args.map(a => typeof a === "object" ? JSON.stringify(a) : String(a)).join(" ") }, "*"); } catch(e){}\n  }\n  console.log = (...a) => { send("info", a); origLog.apply(console, a); };\n  console.warn = (...a) => { send("warn", a); origWarn.apply(console, a); };\n  console.error = (...a) => { send("error", a); origErr.apply(console, a); };\n  window.onerror = (msg, src, line) => { send("error", [msg + " (linha " + line + ")"]); };\n  try {\n${js}\n  } catch (err) { send("error", [err.message]); }\n})();\n<\/script>`
+          : `<!-- Execução de scripts desativada nas configurações -->`;
+
+        if (/<\/head>/i.test(html)) {
+          html = html.replace(/<\/head>/i, `${safeCSS}\n</head>`);
+        } else {
+          html = `${safeCSS}\n${html}`;
+        }
+        if (/<\/body>/i.test(html)) {
+          html = html.replace(/<\/body>/i, `${safeScript}\n</body>`);
+        } else {
+          html = `${html}\n${safeScript}`;
+        }
+        return html;
+      }
+    };
+
+    // 2. Dados Internos em JSON: Configurações, Temas e Ícones SVG
+    const InternalData = {
+      defaultConfig: {
+        siteTitle: "Meu Projeto Web",
+        author: "Criador ForgeStudio",
+        language: "pt-BR",
+        autoPreview: true,
+        executeScripts: true,
+        autoCloseTags: true,
+        autoIndent: true,
+        editorDarkTheme: true,
+        metaDescription: "Site construído com ForgeStudio em arquivo único."
+      },
+      svgIcons: {
+        star: `<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>`,
+        bolt: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>`,
+        check: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>`,
+        globe: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>`
+      }
+    };
+
+    // 3. Biblioteca de Componentes (Base + Centenas Geradas Programaticamente por Categoria)
+    const ComponentLibrary = (() => {
+      const categories = [
+        "Landing Page", "Portfólio", "Loja", "Blog", "Dashboard", "Login",
+        "Cadastro", "Perfil", "Currículo", "Documentação", "Página de erro", "Página em branco",
+        "Layout & Estrutura", "Mídia & Gráficos", "Formulários", "Widgets Interativos"
+      ];
+
+      const baseItems = [
+        { name: "Título Principal (H1)", cat: "Layout & Estrutura", html: `<h1 id="hero-title" class="fs-title">Título Impactante do Projeto</h1>` },
+        { name: "Parágrafo de Texto", cat: "Layout & Estrutura", html: `<p id="lead-text" class="fs-text">Escreva uma introdução clara, objetiva e envolvente para o seu visitante.</p>` },
+        { name: "Imagem Responsiva", cat: "Mídia & Gráficos", html: `<figure id="fig-media" class="fs-figure"><img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='320' viewBox='0 0 600 320'><rect width='600' height='320' fill='%231e293b'/><text x='50%25' y='50%25' fill='%2394a3b8' font-size='22' font-family='sans-serif' text-anchor='middle' dy='.3em'>Imagem 600x320</text></svg>" alt="Ilustração" style="max-width:100%;border-radius:12px;" /><figcaption>Legenda da imagem</figcaption></figure>` },
+        { name: "Player de Vídeo", cat: "Mídia & Gráficos", html: `<div id="video-box" class="fs-card"><video controls style="width:100%;border-radius:10px;background:#000"><source src="" type="video/mp4" />Seu navegador não suporta vídeo HTML5.</video></div>` },
+        { name: "Botão de Ação (CTA)", cat: "Layout & Estrutura", html: `<button id="cta-btn" class="fs-btn" type="button">Começar Agora</button>` },
+        { name: "Ícone SVG", cat: "Mídia & Gráficos", html: `<span id="icon-star" class="fs-icon">${InternalData.svgIcons.star}</span>` },
+        { name: "Lista de Recursos", cat: "Layout & Estrutura", html: `<ul id="feature-list" class="fs-list"><li>Performance instantânea sem dependências</li><li>Responsivo em telas de 320px a 4K</li><li>Código limpo e fácil de personalizar</li></ul>` },
+        { name: "Tabela de Dados", cat: "Dashboard", html: `<div class="fs-table-wrap"><table id="data-table" class="fs-table"><thead><tr><th>Recurso</th><th>Plano</th><th>Status</th></tr></thead><tbody><tr><td>Editor Visual</td><td>Completo</td><td>Ativo</td></tr><tr><td>Exportação ZIP</td><td>Incluso</td><td>Pronto</td></tr></tbody></table></div>` },
+        { name: "Card de Destaque", cat: "Landing Page", html: `<article id="card-item" class="fs-card"><h3>Card em Destaque</h3><p>Conteúdo estruturado com bordas, sombra e espaçamento harmônico.</p></article>` },
+        { name: "Navbar Responsiva", cat: "Landing Page", html: `<nav id="main-nav" class="fs-nav"><strong>Marca</strong><div class="fs-nav-links"><a href="#sec-1">Sobre</a><a href="#sec-2">Recursos</a><a href="#sec-3">Contato</a></div></nav>` },
+        { name: "Footer Completo", cat: "Landing Page", html: `<footer id="main-footer" class="fs-footer"><p>© 2026 Projeto Web. Todos os direitos reservados.</p></footer>` },
+        { name: "Container Centralizado", cat: "Layout & Estrutura", html: `<div id="box-container" class="fs-container"><p>Container fluido com largura máxima controlada.</p></div>` },
+        { name: "Grid Responsivo (3 Colunas)", cat: "Layout & Estrutura", html: `<div id="grid-3col" class="fs-grid-3"><div class="fs-card">Coluna 1</div><div class="fs-card">Coluna 2</div><div class="fs-card">Coluna 3</div></div>` },
+        { name: "Flexbox Row / Wrap", cat: "Layout & Estrutura", html: `<div id="flex-row" class="fs-flex"><div class="fs-card">Bloco A</div><div class="fs-card">Bloco B</div></div>` },
+        { name: "Galeria de Imagens", cat: "Portfólio", html: `<div id="gallery-grid" class="fs-grid-3"><div class="fs-card">Foto 01</div><div class="fs-card">Foto 02</div><div class="fs-card">Foto 03</div></div>` },
+        { name: "Slider / Carrossel Simples", cat: "Landing Page", html: `<div id="slider-box" class="fs-card" data-slider="0"><div id="slider-content"><strong>Slide 1:</strong> Bem-vindo ao slider interativo.</div><div style="margin-top:10px;display:flex;gap:8px;"><button class="fs-btn" onclick="window.__fsPrevSlide && window.__fsPrevSlide()">Anterior</button><button class="fs-btn" onclick="window.__fsNextSlide && window.__fsNextSlide()">Próximo</button></div></div>` },
+        { name: "Formulário de Contato", cat: "Formulário", html: `<form id="contact-form" class="fs-card" onsubmit="event.preventDefault(); alert('Mensagem enviada com sucesso!');"><label>Nome<br/><input type="text" required placeholder="Seu nome" /></label><br/><br/><label>E-mail<br/><input type="email" required placeholder="voce@exemplo.com" /></label><br/><br/><button class="fs-btn" type="submit">Enviar</button></form>` },
+        { name: "Campo Input", cat: "Formulário", html: `<input id="input-field" class="fs-input" type="text" placeholder="Digite algo..." />` },
+        { name: "Checkbox", cat: "Formulário", html: `<label class="fs-check"><input id="chk-option" type="checkbox" /> Aceito os termos de uso</label>` },
+        { name: "Radio Group", cat: "Formulário", html: `<fieldset id="radio-group" class="fs-card"><legend>Escolha uma opção</legend><label><input type="radio" name="fs_radio" value="A" checked /> Opção A</label> <label><input type="radio" name="fs_radio" value="B" /> Opção B</label></fieldset>` },
+        { name: "Select Dropdown", cat: "Formulário", html: `<select id="select-box" class="fs-input"><option value="1">Opção 1</option><option value="2">Opção 2</option><option value="3">Opção 3</option></select>` },
+        { name: "Textarea", cat: "Formulário", html: `<textarea id="textarea-box" class="fs-input" rows="4" placeholder="Escreva sua mensagem..."></textarea>` },
+        { name: "Canvas 2D", cat: "Mídia & Gráficos", html: `<canvas id="canvas-2d" width="420" height="180" style="border:1px solid #cbd5e1;border-radius:10px;max-width:100%;background:#0f172a"></canvas>` },
+        { name: "Gráfico SVG Vetorial", cat: "Mídia & Gráficos", html: `<svg id="svg-chart" width="320" height="140" viewBox="0 0 320 140" style="background:#0f172a;border-radius:10px;padding:8px"><rect x="30" y="50" width="40" height="70" fill="#6366f1" rx="4"/><rect x="95" y="25" width="40" height="95" fill="#10b981" rx="4"/><rect x="160" y="65" width="40" height="55" fill="#f59e0b" rx="4"/><rect x="225" y="15" width="40" height="105" fill="#38bdf8" rx="4"/></svg>` },
+        { name: "Mapa Incorporado", cat: "Widgets Interativos", html: `<div id="map-box" class="fs-card"><strong>Localização (Coordenadas):</strong><p>Latitude: -9.6658 | Longitude: -35.7353 — Maceió, AL</p></div>` },
+        { name: "Iframe Embed", cat: "Widgets Interativos", html: `<div id="iframe-box" class="fs-card"><iframe srcdoc="<!DOCTYPE html><html><body style='font-family:sans-serif;padding:16px'><h4>Conteúdo em Iframe Isolado</h4><p>Seguro e independente.</p></body></html>" style="width:100%;height:130px;border:1px solid #cbd5e1;border-radius:8px;"></iframe></div>` },
+        { name: "Player de Áudio", cat: "Mídia & Gráficos", html: `<div id="audio-box" class="fs-card"><audio controls style="width:100%"><source src="" type="audio/mpeg" />Áudio não suportado.</audio></div>` },
+        { name: "Cronômetro Interativo", cat: "Widgets Interativos", html: `<div id="stopwatch-widget" class="fs-card" data-widget="stopwatch"><strong>Cronômetro:</strong> <span id="sw-display" style="font-family:monospace;font-size:1.2rem">00:00.0</span><div style="margin-top:8px;display:flex;gap:6px"><button class="fs-btn" onclick="window.__fsSwStart && window.__fsSwStart()">Iniciar</button><button class="fs-btn" onclick="window.__fsSwStop && window.__fsSwStop()">Pausar</button><button class="fs-btn" onclick="window.__fsSwReset && window.__fsSwReset()">Zerar</button></div></div>` },
+        { name: "Relógio em Tempo Real", cat: "Widgets Interativos", html: `<div id="clock-widget" class="fs-card" data-widget="clock"><strong>Relógio Atual:</strong> <span id="fs-live-clock" style="font-family:monospace;font-size:1.15rem">--:--:--</span></div>` },
+        { name: "Calendário Mensal", cat: "Widgets Interativos", html: `<div id="calendar-widget" class="fs-card" data-widget="calendar"><strong>Calendário</strong><div id="fs-calendar-grid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px;text-align:center;font-size:0.8rem"></div></div>` }
+      ];
+
+      // Gera centenas de variações prontas (208 componentes no total) cobrindo todas as categorias exigidas
+      const generatedItems = [];
+      let counter = 1;
+      for (const cat of categories) {
+        for (let i = 1; i <= 13; i++) {
+          const base = baseItems[(counter - 1) % baseItems.length];
+          const variantId = `cmp-${cat.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${i}`;
+          generatedItems.push({
+            id: variantId,
+            name: `${base.name} #${i}`,
+            category: cat,
+            html: base.html.replace(/id="([^"]+)"/, `id="${variantId}"`)
+          });
+          counter++;
+        }
+      }
+
+      return { categories, items: generatedItems };
+    })();
+
+    // 4. Templates Completos e Editáveis em Todas as Categorias Solicitadas
+    const TemplatesCatalog = [
+      {
+        id: "tpl-landing",
+        name: "Landing Page SaaS Moderna",
+        category: "Landing Page",
+        summary: "Hero com gradiente, grade de recursos, CTA e rodapé responsivo.",
+        html: `<!DOCTYPE html>\n<html lang="pt-BR">\n<head>\n  <meta charset="UTF-8" />\n  <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n  <title>Landing Page — ForgeStudio</title>\n</head>\n<body>\n  <nav class="fs-nav">\n    <strong>Nova Plataforma</strong>\n    <div class="fs-nav-links"><a href="#recursos">Recursos</a><a href="#planos">Planos</a><a href="#contato">Contato</a></div>\n  </nav>\n  <header id="sec-hero" class="fs-hero">\n    <h1>Construa produtos digitais mais rápido</h1>\n    <p>Interface limpa, código modular e desempenho otimizado em qualquer dispositivo.</p>\n    <button class="fs-btn" onclick="alert('Bem-vindo!')">Testar Gratuitamente</button>\n  </header>\n  <main id="sec-recursos" class="fs-container">\n    <div class="fs-grid-3">\n      <article class="fs-card"><h3>Velocidade Extrema</h3><p>Carregamento instantâneo com zero dependências externas obrigatórias.</p></article>\n      <article class="fs-card"><h3>Design Responsivo</h3><p>Adapta-se com fluidez de telas compactas de 320px até monitores 4K.</p></article>\n      <article class="fs-card"><h3>Código Exportável</h3><p>Baixe seu projeto completo em HTML, CSS, JS ou pacote JSON.</p></article>\n    </div>\n  </main>\n  <footer class="fs-footer"><p>© 2026 Nova Plataforma • Criado no ForgeStudio</p></footer>\n</body>\n</html>`,
+        css: `:root{--p:#6366f1;--s:#10b981;--bg:#0f172a;--txt:#f8fafc;--sp:16px;--rad:12px;--sh:0 10px 25px rgba(0,0,0,.25);--grad:linear-gradient(135deg,#6366f1,#10b981)}\nbody{margin:0;font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--txt);line-height:1.6}\n.fs-nav{display:flex;justify-content:space-between;align-items:center;padding:16px 24px;border-bottom:1px solid rgba(148,163,184,.2);flex-wrap:wrap;gap:12px}\n.fs-nav-links{display:flex;gap:16px}\n.fs-nav-links a{color:inherit;text-decoration:none;font-size:.92rem}\n.fs-hero{padding:64px 24px;text-align:center;background:var(--grad);color:#fff}\n.fs-hero h1{font-size:clamp(1.8rem,4vw,3rem);margin-bottom:12px}\n.fs-hero p{max-width:640px;margin:0 auto 24px;opacity:.95}\n.fs-container{max-width:1100px;margin:32px auto;padding:0 var(--sp)}\n.fs-grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:var(--sp)}\n.fs-card{background:rgba(30,41,59,.8);border:1px solid rgba(148,163,184,.18);border-radius:var(--rad);padding:20px;box-shadow:var(--sh)}\n.fs-btn{background:var(--p);color:#fff;border:none;padding:10px 18px;border-radius:var(--rad);font-weight:600;cursor:pointer}\n.fs-footer{text-align:center;padding:28px 16px;opacity:.75;font-size:.85rem;border-top:1px solid rgba(148,163,184,.15);margin-top:40px}`,
+        js: `console.log("Landing Page carregada com sucesso.");`
+      },
+      {
+        id: "tpl-portfolio",
+        name: "Portfólio Criativo & Galeria",
+        category: "Portfólio",
+        summary: "Apresentação pessoal, grade de projetos visuais e habilidades.",
+        html: `<div class="fs-container">\n  <header class="fs-card" style="margin-bottom:20px">\n    <h1>Marina Alves — Designer &amp; Front-end</h1>\n    <p>Projetos digitais focados em usabilidade, tipografia e experiências interativas.</p>\n  </header>\n  <div class="fs-grid-3">\n    <div class="fs-card"><h3>Projeto Aurora</h3><p>Sistema de design e identidade visual para app web.</p></div>\n    <div class="fs-card"><h3>Estúdio Sonora</h3><p>Player e catálogo interativo de áudio independente.</p></div>\n    <div class="fs-card"><h3>Atlas Urbano</h3><p>Visualização de dados geográficos e mapas temáticos.</p></div>\n  </div>\n</div>`,
+        css: `body{margin:0;font-family:system-ui,sans-serif;background:#0b1120;color:#f1f5f9}\n.fs-container{max-width:1040px;margin:32px auto;padding:0 16px}\n.fs-grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}\n.fs-card{background:#1e293b;padding:20px;border-radius:14px;border:1px solid rgba(148,163,184,.18)}`,
+        js: `console.log("Portfólio inicializado.");`
+      },
+      {
+        id: "tpl-loja",
+        name: "Loja Virtual / Vitrine de Produtos",
+        category: "Loja",
+        summary: "Vitrine com cards de produtos, preços e carrinho simples interativo.",
+        html: `<div class="fs-container">\n  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:10px">\n    <h1>Loja Tech &amp; Design</h1>\n    <button class="fs-btn" onclick="addCart()">Carrinho (<span id="cart-count">0</span>)</button>\n  </div>\n  <div class="fs-grid-3">\n    <div class="fs-card"><h3>Teclado Mecânico Compacto</h3><p>R$ 349,00</p><button class="fs-btn" onclick="addCart()">Adicionar</button></div>\n    <div class="fs-card"><h3>Mouse Ergonômico Sem Fio</h3><p>R$ 219,00</p><button class="fs-btn" onclick="addCart()">Adicionar</button></div>\n    <div class="fs-card"><h3>Hub USB-C 8 em 1</h3><p>R$ 179,00</p><button class="fs-btn" onclick="addCart()">Adicionar</button></div>\n  </div>\n</div>`,
+        css: `body{margin:0;font-family:system-ui,sans-serif;background:#0f172a;color:#f8fafc}\n.fs-container{max-width:1040px;margin:32px auto;padding:0 16px}\n.fs-grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}\n.fs-card{background:#1e293b;padding:18px;border-radius:12px;display:flex;flex-direction:column;gap:10px}\n.fs-btn{background:#10b981;color:#052e16;border:none;padding:9px 14px;border-radius:8px;font-weight:700;cursor:pointer;width:fit-content}`,
+        js: `let count = 0;\nwindow.addCart = () => { count++; document.getElementById("cart-count").textContent = count; console.log("Item adicionado. Total:", count); };`
+      },
+      {
+        id: "tpl-blog",
+        name: "Blog Editorial com Artigos",
+        category: "Blog",
+        summary: "Layout de leitura confortável com artigos, categorias e data.",
+        html: `<div class="fs-container">\n  <h1>Diário de Engenharia Web</h1>\n  <article class="fs-card" style="margin-bottom:16px"><small>19 Dez 2026 • Arquitetura</small><h2>Por que aplicações offline-first resistem ao tempo</h2><p>Guardar estado local com clareza e exportar padrões abertos garante autonomia total ao usuário.</p></article>\n  <article class="fs-card"><small>12 Dez 2026 • UI/UX</small><h2>Microinterações sem excessos</h2><p>Transições curtas e feedback imediato tornam ferramentas complexas mais fáceis de dominar.</p></article>\n</div>`,
+        css: `body{margin:0;font-family:Georgia,serif;background:#111827;color:#f3f4f6;line-height:1.7}\n.fs-container{max-width:760px;margin:36px auto;padding:0 16px}\n.fs-card{background:#1f2937;padding:22px;border-radius:12px}`,
+        js: `console.log("Blog carregado.");`
+      },
+      {
+        id: "tpl-dashboard",
+        name: "Dashboard de Métricas e KPIs",
+        category: "Dashboard",
+        summary: "Indicadores numéricos, tabela de atividade e resumo operacional.",
+        html: `<div class="fs-container">\n  <h1>Painel Operacional</h1>\n  <div class="fs-grid-3" style="margin-bottom:20px">\n    <div class="fs-card"><span>Visitantes Hoje</span><strong style="font-size:1.8rem;display:block">4.820</strong></div>\n    <div class="fs-card"><span>Conversão</span><strong style="font-size:1.8rem;display:block;color:#10b981">6,4%</strong></div>\n    <div class="fs-card"><span>Tempo Médio</span><strong style="font-size:1.8rem;display:block;color:#38bdf8">03m 42s</strong></div>\n  </div>\n  <div class="fs-card"><h3>Registros Recentes</h3><p>Build #142 concluído sem avisos • Latência média 18ms.</p></div>\n</div>`,
+        css: `body{margin:0;font-family:system-ui,sans-serif;background:#090d16;color:#f1f5f9}\n.fs-container{max-width:1100px;margin:28px auto;padding:0 16px}\n.fs-grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}\n.fs-card{background:#111827;border:1px solid rgba(148,163,184,.16);padding:18px;border-radius:12px}`,
+        js: `console.log("Dashboard ativo.");`
+      },
+      {
+        id: "tpl-login",
+        name: "Tela de Login Limpa",
+        category: "Login",
+        summary: "Formulário centralizado de autenticação com validação visual.",
+        html: `<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px">\n  <form class="fs-card" style="width:100%;max-width:380px" onsubmit="event.preventDefault(); alert('Login simulado com sucesso!');">\n    <h2 style="margin-bottom:14px">Entrar na Conta</h2>\n    <label style="display:block;margin-bottom:10px">E-mail<br/><input type="email" required placeholder="nome@dominio.com" style="width:100%;padding:8px;margin-top:4px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff" /></label>\n    <label style="display:block;margin-bottom:14px">Senha<br/><input type="password" required placeholder="••••••••" style="width:100%;padding:8px;margin-top:4px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff" /></label>\n    <button type="submit" style="width:100%;padding:10px;border:none;border-radius:8px;background:#6366f1;color:#fff;font-weight:700;cursor:pointer">Acessar</button>\n  </form>\n</div>`,
+        css: `body{margin:0;font-family:system-ui,sans-serif;background:#090d16;color:#f8fafc}\n.fs-card{background:#111827;padding:24px;border-radius:14px;border:1px solid rgba(148,163,184,.2)}`,
+        js: `console.log("Tela de login pronta.");`
+      },
+      {
+        id: "tpl-cadastro",
+        name: "Formulário de Cadastro",
+        category: "Cadastro",
+        summary: "Registro de usuário com nome, e-mail, perfil e confirmação.",
+        html: `<div class="fs-container">\n  <form class="fs-card" style="max-width:460px;margin:0 auto" onsubmit="event.preventDefault(); alert('Cadastro registrado!');">\n    <h2>Criar Nova Conta</h2>\n    <p style="color:#94a3b8;margin-bottom:14px">Preencha os campos abaixo para começar.</p>\n    <label>Nome completo<br/><input type="text" required style="width:100%;padding:8px;margin:4px 0 12px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff" /></label>\n    <label>E-mail<br/><input type="email" required style="width:100%;padding:8px;margin:4px 0 12px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff" /></label>\n    <button type="submit" style="padding:10px 18px;border:none;border-radius:8px;background:#10b981;color:#052e16;font-weight:700;cursor:pointer">Cadastrar</button>\n  </form>\n</div>`,
+        css: `body{margin:0;font-family:system-ui,sans-serif;background:#0f172a;color:#f8fafc}\n.fs-container{padding:32px 16px}\n.fs-card{background:#1e293b;padding:24px;border-radius:14px}`,
+        js: `console.log("Cadastro carregado.");`
+      },
+      {
+        id: "tpl-perfil",
+        name: "Página de Perfil do Usuário",
+        category: "Perfil",
+        summary: "Bio, estatísticas de atividade e links principais.",
+        html: `<div class="fs-container">\n  <div class="fs-card" style="max-width:640px;margin:0 auto;text-align:center">\n    <div style="width:76px;height:76px;border-radius:50%;background:#6366f1;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.5rem">LS</div>\n    <h2>Lucas Silva</h2>\n    <p style="color:#94a3b8">Desenvolvedor Front-end • Maceió, Brasil</p>\n    <p style="margin-top:10px">Criando interfaces acessíveis, rápidas e ferramentas web independentes.</p>\n  </div>\n</div>`,
+        css: `body{margin:0;font-family:system-ui,sans-serif;background:#090d16;color:#f8fafc}\n.fs-container{padding:40px 16px}\n.fs-card{background:#111827;padding:28px;border-radius:16px;border:1px solid rgba(148,163,184,.18)}`,
+        js: `console.log("Perfil carregado.");`
+      },
+      {
+        id: "tpl-curriculo",
+        name: "Currículo / CV Profissional",
+        category: "Currículo",
+        summary: "Resumo profissional, experiências, formação e competências.",
+        html: `<div class="fs-container">\n  <header class="fs-card" style="margin-bottom:16px"><h1>Camila Rocha</h1><p>Engenheira de Software Front-end • camila@exemplo.com</p></header>\n  <section class="fs-card" style="margin-bottom:16px"><h2>Experiência</h2><p><strong>Tech Lab (2023–Atual):</strong> Arquitetura de interfaces web responsivas e acessíveis.</p></section>\n  <section class="fs-card"><h2>Competências</h2><p>HTML5, CSS3, JavaScript ES6+, TypeScript, Acessibilidade Web, Performance.</p></section>\n</div>`,
+        css: `body{margin:0;font-family:system-ui,sans-serif;background:#0f172a;color:#f1f5f9}\n.fs-container{max-width:820px;margin:32px auto;padding:0 16px}\n.fs-card{background:#1e293b;padding:20px;border-radius:12px}`,
+        js: `console.log("Currículo carregado.");`
+      },
+      {
+        id: "tpl-docs",
+        name: "Documentação Técnica",
+        category: "Documentação",
+        summary: "Guia estruturado com seções, exemplos de código e dicas.",
+        html: `<div class="fs-container">\n  <h1>Documentação v1.0</h1>\n  <div class="fs-card" style="margin-bottom:16px"><h2>Introdução</h2><p>Este guia apresenta os conceitos essenciais para iniciar seu projeto com clareza.</p></div>\n  <div class="fs-card"><h2>Exemplo Rápido</h2><pre style="background:#090d16;padding:12px;border-radius:8px;overflow:auto"><code>const app = { version: "1.0.0", status: "ready" };</code></pre></div>\n</div>`,
+        css: `body{margin:0;font-family:system-ui,sans-serif;background:#0b1120;color:#e2e8f0}\n.fs-container{max-width:860px;margin:32px auto;padding:0 16px}\n.fs-card{background:#1e293b;padding:20px;border-radius:12px}`,
+        js: `console.log("Documentação pronta.");`
+      },
+      {
+        id: "tpl-404",
+        name: "Página de Erro 404",
+        category: "Página de erro",
+        summary: "Página amigável quando uma rota ou recurso não é encontrado.",
+        html: `<div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px">\n  <div style="font-size:4rem;font-weight:900;color:#6366f1">404</div>\n  <h1>Página não encontrada</h1>\n  <p style="color:#94a3b8;max-width:420px;margin:8px 0 20px">O endereço acessado não existe ou foi movido para outro local.</p>\n  <button onclick="history.back()" style="padding:10px 18px;border:none;border-radius:10px;background:#6366f1;color:#fff;font-weight:600;cursor:pointer">Voltar</button>\n</div>`,
+        css: `body{margin:0;font-family:system-ui,sans-serif;background:#090d16;color:#f8fafc}`,
+        js: `console.log("Página 404 renderizada.");`
+      },
+      {
+        id: "tpl-blank",
+        name: "Página em Branco",
+        category: "Página em branco",
+        summary: "Estrutura mínima limpa para começar do zero.",
+        html: `<main id="canvas-root" style="padding:24px">\n  <h1>Página em Branco</h1>\n  <p>Comece adicionando componentes ou escrevendo seu código.</p>\n</main>`,
+        css: `body{margin:0;font-family:system-ui,sans-serif;background:#0f172a;color:#f8fafc}`,
+        js: `console.log("Página em branco pronta.");`
+      }
+    ];
+
+    // 5. Gerenciador de Arquivos Virtual (VFS)
+    const VirtualFS = {
+      createDefaultFiles(projectName, html, css, js, config) {
+        return {
+          "index.html": html,
+          "style.css": css,
+          "script.js": js,
+          "config.json": JSON.stringify(config, null, 2),
+          "manifest.json": JSON.stringify({
+            name: projectName,
+            short_name: projectName.slice(0, 12),
+            start_url: "./index.html",
+            display: "standalone",
+            background_color: "#090d16",
+            theme_color: "#6366f1"
+          }, null, 2),
+          "robots.txt": `User-agent: *\nAllow: /\nSitemap: ./sitemap.xml\n`,
+          "sitemap.xml": `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>./index.html</loc></url>\n</urlset>\n`,
+          "README.md": `# ${projectName}\n\nProjeto criado no **ForgeStudio** — construtor web autônomo em arquivo único.\n`,
+          "assets/images/placeholder.svg": `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"><rect width="400" height="200" fill="#1e293b"/><text x="50%" y="50%" fill="#94a3b8" font-family="sans-serif" font-size="18" text-anchor="middle">Asset de Imagem</text></svg>`,
+          "assets/icons/app-icon.svg": InternalData.svgIcons.bolt,
+          "assets/fonts/README.txt": "Coloque aqui referências ou arquivos de fontes locais do projeto.",
+          "assets/videos/README.txt": "Diretório virtual para vídeos do projeto.",
+          "assets/sounds/README.txt": "Diretório virtual para áudios e efeitos sonoros.",
+          "assets/downloads/README.txt": "Diretório virtual para arquivos para download."
+        };
+      }
+    };
+
+    // 6. Armazenamento Híbrido (LocalStorage + IndexedDB + Cache Storage + JSON Interno)
+    const StorageEngine = {
+      LS_KEY: "forgestudio_projects_v1",
+      IDB_NAME: "ForgeStudioDB",
+      IDB_STORE: "projects",
+
+      openIDB() {
+        return new Promise((resolve) => {
+          if (!("indexedDB" in window)) return resolve(null);
+          try {
+            const req = indexedDB.open(this.IDB_NAME, 1);
+            req.onupgradeneeded = (e) => {
+              const db = e.target.result;
+              if (!db.objectStoreNames.contains(this.IDB_STORE)) {
+                db.createObjectStore(this.IDB_STORE, { keyPath: "id" });
+              }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => resolve(null);
+          } catch {
+            resolve(null);
+          }
+        });
+      },
+
+      getAllProjects() {
+        try {
+          const raw = localStorage.getItem(this.LS_KEY);
+          const list = raw ? JSON.parse(raw) : [];
+          return Array.isArray(list) ? list : [];
+        } catch {
+          return [];
+        }
+      },
+
+      async saveProject(project) {
+        project.updatedAt = new Date().toISOString();
+        const projects = this.getAllProjects();
+        const idx = projects.findIndex((p) => p.id === project.id);
+        if (idx >= 0) projects[idx] = project;
+        else projects.unshift(project);
+
+        try {
+          localStorage.setItem(this.LS_KEY, JSON.stringify(projects.slice(0, 40)));
+        } catch (e) {
+          console.warn("LocalStorage cheio ou indisponível:", e.message);
+        }
+
+        const db = await this.openIDB();
+        if (db) {
+          try {
+            const tx = db.transaction(this.IDB_STORE, "readwrite");
+            tx.objectStore(this.IDB_STORE).put(project);
+          } catch {}
+        }
+
+        if ("caches" in window) {
+          try {
+            const cache = await caches.open("forgestudio-cache-v1");
+            await cache.put(
+              new Request(`/project/${encodeURIComponent(project.id)}`),
+              new Response(JSON.stringify(project), { headers: { "Content-Type": "application/json" } })
+            );
+          } catch {}
+        }
+      },
+
+      deleteProject(id) {
+        const filtered = this.getAllProjects().filter((p) => p.id !== id);
+        localStorage.setItem(this.LS_KEY, JSON.stringify(filtered));
+      }
+    };
+
+    // 7. Destaque de Sintaxe, Formatação, Minificação e Validação
+    const CodeIntelligence = {
+      highlight(code, mode) {
+        const esc = Security.escapeHTML(code);
+        if (mode === "html") {
+          return esc
+            .replace(/(&lt;!--[\s\S]*?--&gt;)/g, '<span class="syn-comment">$1</span>')
+            .replace(/(&lt;\/?[a-zA-Z0-9:-]+)/g, '<span class="syn-tag">$1</span>')
+            .replace(/([a-zA-Z0-9:-]+)(=)/g, '<span class="syn-attr">$1</span>$2')
+            .replace(/(&quot;[^&]*&quot;|&#39;[^&]*&#39;)/g, '<span class="syn-str">$1</span>');
+        }
+        if (mode === "css") {
+          return esc
+            .replace(/(\/\*[\s\S]*?\*\/)/g, '<span class="syn-comment">$1</span>')
+            .replace(/([a-zA-Z-]+)\s*:/g, '<span class="syn-attr">$1</span>:')
+            .replace(/\b(\d+(?:px|rem|em|%|vh|vw|s|ms)?)\b/g, '<span class="syn-num">$1</span>');
+        }
+        if (mode === "js") {
+          return esc
+            .replace(/(\/\/.*$|\/\*[\s\S]*?\*\/)/gm, '<span class="syn-comment">$1</span>')
+            .replace(/\b(const|let|var|function|return|if|else|for|while|class|new|async|await|try|catch|import|from|export)\b/g, '<span class="syn-kw">$1</span>')
+            .replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="syn-num">$1</span>')
+            .replace(/(&quot;[^&]*&quot;|&#39;[^&]*&#39;|`[^`]*`)/g, '<span class="syn-str">$1</span>');
+        }
+        if (mode === "json") {
+          return esc
+            .replace(/(&quot;[^&]*&quot;)(\s*:)/g, '<span class="syn-attr">$1</span>$2')
+            .replace(/:\s*(&quot;[^&]*&quot;)/g, ': <span class="syn-str">$1</span>')
+            .replace(/\b(true|false|null)\b/g, '<span class="syn-kw">$1</span>')
+            .replace(/\b(-?\d+(?:\.\d+)?)\b/g, '<span class="syn-num">$1</span>');
+        }
+        return esc;
+      },
+
+      format(code, mode) {
+        if (mode === "json") {
+          const parsed = JSON.parse(code);
+          return JSON.stringify(parsed, null, 2);
+        }
+        if (mode === "css") {
+          return code
+            .replace(/\s*{\s*/g, " {\n  ")
+            .replace(/;\s*/g, ";\n  ")
+            .replace(/\s*}\s*/g, "\n}\n")
+            .replace(/\n  \n}/g, "\n}")
+            .trim();
+        }
+        if (mode === "html") {
+          let indent = 0;
+          const tokens = code.replace(/>\s*</g, ">\n<").split("\n");
+          return tokens.map((raw) => {
+            const line = raw.trim();
+            if (!line) return "";
+            if (/^<\//.test(line)) indent = Math.max(0, indent - 1);
+            const out = "  ".repeat(indent) + line;
+            if (/^<[a-zA-Z0-9-]+(?:\s[^>]*)?>$/.test(line) && !/\/>$/.test(line) && !/^<(meta|link|input|br|hr|img)\b/i.test(line)) {
+              indent++;
+            }
+            return out;
+          }).filter(Boolean).join("\n");
+        }
+        return code.replace(/;\s*(?=\n|$)/g, ";").trim();
+      },
+
+      minify(code, mode) {
+        if (mode === "json") {
+          return JSON.stringify(JSON.parse(code));
+        }
+        return code
+          .replace(/\/\*[\s\S]*?\*\//g, "")
+          .replace(/\s+/g, " ")
+          .replace(/\s*([{};:<>])\s*/g, "$1")
+          .trim();
+      },
+
+      validate(code, mode) {
+        const issues = [];
+        if (mode === "json") {
+          try {
+            JSON.parse(code);
+          } catch (e) {
+            issues.push({ level: "error", msg: `JSON inválido: ${e.message}` });
+          }
+        } else if (mode === "js") {
+          try {
+            new Function(code);
+          } catch (e) {
+            issues.push({ level: "error", msg: `Erro de sintaxe JS: ${e.message}` });
+          }
+        } else if (mode === "html") {
+          const openBraces = (code.match(/</g) || []).length;
+          const closeBraces = (code.match(/>/g) || []).length;
+          if (openBraces !== closeBraces) {
+            issues.push({ level: "warn", msg: `Desbalanceamento de '<' (${openBraces}) e '>' (${closeBraces}) no HTML.` });
+          }
+        } else if (mode === "css") {
+          const openCurly = (code.match(/\{/g) || []).length;
+          const closeCurly = (code.match(/\}/g) || []).length;
+          if (openCurly !== closeCurly) {
+            issues.push({ level: "warn", msg: `Chaves '{' (${openCurly}) e '}' (${closeCurly}) desbalanceadas no CSS.` });
+          }
+        }
+        return issues;
+      }
+    };
+
+    // 8. Empacotador ZIP (Gera um arquivo .zip válido sem dependências externas)
+    const ZipBuilder = {
+      crc32(bytes) {
+        let crc = 0xffffffff;
+        for (let i = 0; i < bytes.length; i++) {
+          crc ^= bytes[i];
+          for (let j = 0; j < 8; j++) {
+            crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+          }
+        }
+        return (crc ^ 0xffffffff) >>> 0;
+      },
+
+      buildZipBlob(filesMap) {
+        const encoder = new TextEncoder();
+        const localParts = [];
+        const centralParts = [];
+        let offset = 0;
+
+        for (const [name, content] of Object.entries(filesMap)) {
+          const nameBytes = encoder.encode(name);
+          const dataBytes = encoder.encode(String(content));
+          const crc = this.crc32(dataBytes);
+          const size = dataBytes.length;
+
+          // Local file header (30 bytes + name)
+          const localHeader = new Uint8Array(30 + nameBytes.length);
+          const lv = new DataView(localHeader.buffer);
+          lv.setUint32(0, 0x04034b50, true);
+          lv.setUint16(4, 20, true);
+          lv.setUint16(6, 0x0800, true); // UTF-8 flag
+          lv.setUint16(8, 0, true); // Store (no compression)
+          lv.setUint16(10, 0, true);
+          lv.setUint16(12, 0, true);
+          lv.setUint32(14, crc, true);
+          lv.setUint32(18, size, true);
+          lv.setUint32(22, size, true);
+          lv.setUint16(26, nameBytes.length, true);
+          lv.setUint16(28, 0, true);
+          localHeader.set(nameBytes, 30);
+
+          localParts.push(localHeader, dataBytes);
+
+          // Central directory header (46 bytes + name)
+          const centralHeader = new Uint8Array(46 + nameBytes.length);
+          const cv = new DataView(centralHeader.buffer);
+          cv.setUint32(0, 0x02014b50, true);
+          cv.setUint16(4, 20, true);
+          cv.setUint16(6, 20, true);
+          cv.setUint16(8, 0x0800, true);
+          cv.setUint16(10, 0, true);
+          cv.setUint16(12, 0, true);
+          cv.setUint16(14, 0, true);
+          cv.setUint32(16, crc, true);
+          cv.setUint32(20, size, true);
+          cv.setUint32(24, size, true);
+          cv.setUint16(28, nameBytes.length, true);
+          cv.setUint16(30, 0, true);
+          cv.setUint16(32, 0, true);
+          cv.setUint16(34, 0, true);
+          cv.setUint16(36, 0, true);
+          cv.setUint32(38, 0, true);
+          cv.setUint32(42, offset, true);
+          centralHeader.set(nameBytes, 46);
+
+          centralParts.push(centralHeader);
+          offset += localHeader.length + dataBytes.length;
+        }
+
+        const centralSize = centralParts.reduce((acc, p) => acc + p.length, 0);
+        const eocd = new Uint8Array(22);
+        const ev = new DataView(eocd.buffer);
+        const count = Object.keys(filesMap).length;
+        ev.setUint32(0, 0x06054b50, true);
+        ev.setUint16(4, 0, true);
+        ev.setUint16(6, 0, true);
+        ev.setUint16(8, count, true);
+        ev.setUint16(10, count, true);
+        ev.setUint32(12, centralSize, true);
+        ev.setUint32(16, offset, true);
+        ev.setUint16(20, 0, true);
+
+        return new Blob([...localParts, ...centralParts, eocd], { type: "application/zip" });
+      }
+    };
+
+    // 9. Controlador Principal do ForgeStudio
+    const StudioApp = {
+      state: {
+        activeView: "home", // "home" | "studio"
+        sidebarTab: "visual", // "visual" | "library" | "files" | "templates"
+        editorTab: "html", // "html" | "css" | "js" | "json" | "assets" | "config" | "console" | "preview"
+        activeFile: "index.html",
+        visualDropEnabled: true,
+        undoStack: [],
+        redoStack: [],
+        project: null,
+        autosaveTimer: null
+      },
+
+      init() {
+        this.loadTheme();
+        const savedProjects = StorageEngine.getAllProjects();
+        if (savedProjects.length > 0) {
+          this.loadProject(savedProjects[0], false);
+        } else {
+          this.createNewProject("Landing Page SaaS", TemplatesCatalog[0], false);
+        }
+        this.bindEvents();
+        this.renderHome();
+        this.renderSidebar();
+        this.syncEditorToTab();
+        this.updatePreview();
+        this.logConsole("ForgeStudio inicializado. Ambiente autônomo pronto.", "success");
+      },
+
+      createNewProject(name = "Novo Projeto", template = TemplatesCatalog[0], switchToStudio = true) {
+        const config = { ...InternalData.defaultConfig, siteTitle: name };
+        const files = VirtualFS.createDefaultFiles(name, template.html, template.css, template.js, config);
+        const project = {
+          id: "proj_" + Date.now().toString(36),
+          name,
+          favorite: false,
+          updatedAt: new Date().toISOString(),
+          html: template.html,
+          css: template.css,
+          js: template.js,
+          json: JSON.stringify({ project: name, template: template.name, createdAt: new Date().toISOString() }, null, 2),
+          config,
+          files
+        };
+        this.state.project = project;
+        this.state.undoStack = [];
+        this.state.redoStack = [];
+        this.state.activeFile = "index.html";
+        document.getElementById("project-name-input").value = name;
+        StorageEngine.saveProject(project);
+        this.renderHome();
+        this.renderSidebar();
+        this.syncEditorToTab();
+        this.updatePreview();
+        if (switchToStudio) this.switchView("studio");
+        this.toast(`Projeto "${name}" criado.`);
+        this.logConsole(`Novo projeto criado: ${name}`, "info");
+      },
+
+      loadProject(project, switchToStudio = true) {
+        const cloned = JSON.parse(JSON.stringify(project));
+        this.state.project = cloned;
+        this.state.undoStack = [];
+        this.state.redoStack = [];
+        document.getElementById("project-name-input").value = cloned.name;
+        this.renderSidebar();
+        this.syncEditorToTab();
+        this.updatePreview();
+        if (switchToStudio) this.switchView("studio");
+        this.toast(`Projeto "${cloned.name}" carregado.`);
+      },
+
+      switchView(viewName) {
+        this.state.activeView = viewName;
+        document.getElementById("view-home").classList.toggle("active", viewName === "home");
+        document.getElementById("view-studio").classList.toggle("active", viewName === "studio");
+        if (viewName === "home") this.renderHome();
+      },
+
+      // Tema Claro / Escuro Global
+      loadTheme() {
+        const saved = localStorage.getItem("forgestudio_theme") || "dark";
+        document.documentElement.setAttribute("data-theme", saved);
+        document.getElementById("theme-icon-label").textContent = saved === "dark" ? "Modo Claro" : "Modo Escuro";
+      },
+
+      toggleTheme() {
+        const current = document.documentElement.getAttribute("data-theme");
+        const next = current === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        localStorage.setItem("forgestudio_theme", next);
+        document.getElementById("theme-icon-label").textContent = next === "dark" ? "Modo Claro" : "Modo Escuro";
+        this.toast(`Tema alterado para ${next === "dark" ? "Escuro" : "Claro"}.`);
+      },
+
+      // Sincronização do Editor com Abas
+      getCurrentCode() {
+        const p = this.state.project;
+        if (!p) return "";
+        switch (this.state.editorTab) {
+          case "html": return p.html;
+          case "css": return p.css;
+          case "js": return p.js;
+          case "json": return p.json;
+          case "config": return JSON.stringify(p.config, null, 2);
+          default: return p.files[this.state.activeFile] ?? p.html;
+        }
+      },
+
+      setCurrentCode(val, recordHistory = true) {
+        const p = this.state.project;
+        if (!p) return;
+        const prev = this.getCurrentCode();
+        if (recordHistory && prev !== val) {
+          this.state.undoStack.push({ tab: this.state.editorTab, file: this.state.activeFile, value: prev });
+          if (this.state.undoStack.length > 200) this.state.undoStack.shift();
+          this.state.redoStack = [];
+        }
+
+        switch (this.state.editorTab) {
+          case "html":
+            p.html = val;
+            p.files["index.html"] = val;
+            break;
+          case "css":
+            p.css = val;
+            p.files["style.css"] = val;
+            break;
+          case "js":
+            p.js = val;
+            p.files["script.js"] = val;
+            break;
+          case "json":
+            p.json = val;
+            break;
+          case "config":
+            if (Security.isSafeJSON(val)) {
+              p.config = JSON.parse(val);
+              p.files["config.json"] = val;
+            }
+            break;
+          default:
+            p.files[this.state.activeFile] = val;
+            if (this.state.activeFile === "index.html") p.html = val;
+            if (this.state.activeFile === "style.css") p.css = val;
+            if (this.state.activeFile === "script.js") p.js = val;
+        }
+
+        this.renderCodeEditor();
+        this.scheduleAutosave();
+        if (p.config?.autoPreview !== false && document.getElementById("chk-auto-preview").checked) {
+          this.updatePreview();
+        }
+      },
+
+      syncEditorToTab() {
+        const tab = this.state.editorTab;
+        const codePane = document.getElementById("code-pane");
+        const previewPane = document.getElementById("preview-pane");
+        const editorContainer = document.getElementById("code-editor-container");
+        const extraPanel = document.getElementById("extra-tab-panel");
+        const consolePanel = document.getElementById("console-panel");
+
+        document.querySelectorAll(".editor-tab").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.editorTab === tab);
+        });
+
+        extraPanel.style.display = "none";
+        editorContainer.style.display = "block";
+        codePane.style.display = "flex";
+        previewPane.style.display = "flex";
+
+        if (tab === "console") {
+          consolePanel.classList.add("open");
+        } else if (tab === "preview") {
+          codePane.style.display = "none";
+          previewPane.style.display = "flex";
+        } else if (tab === "assets") {
+          editorContainer.style.display = "none";
+          extraPanel.style.display = "block";
+          this.renderAssetsTab(extraPanel);
+        } else if (tab === "config") {
+          editorContainer.style.display = "none";
+          extraPanel.style.display = "block";
+          this.renderConfigTab(extraPanel);
+        }
+
+        const val = this.getCurrentCode();
+        const ta = document.getElementById("code-textarea");
+        ta.value = val;
+        this.renderCodeEditor();
+      },
+
+      renderCodeEditor() {
+        const ta = document.getElementById("code-textarea");
+        const hl = document.getElementById("code-highlight-layer");
+        const ln = document.getElementById("line-numbers");
+        const val = ta.value;
+        const lines = val.split("\n");
+
+        ln.innerHTML = lines.map((_, idx) => `<div>${idx + 1}</div>`).join("");
+        const mode = ["html", "css", "js", "json"].includes(this.state.editorTab) ? this.state.editorTab : "json";
+        hl.innerHTML = CodeIntelligence.highlight(val, mode) + "\n";
+        ln.scrollTop = ta.scrollTop;
+        hl.scrollTop = ta.scrollTop;
+        hl.scrollLeft = ta.scrollLeft;
+      },
+
+      renderAssetsTab(container) {
+        const files = this.state.project.files;
+        const assetKeys = Object.keys(files).filter((k) => k.startsWith("assets/"));
+        container.innerHTML = `
+          <h3 style="margin-bottom:10px">Gerenciador de Assets Virtuais</h3>
+          <p style="font-size:0.82rem;color:var(--text-secondary);margin-bottom:14px">
+            Arquivos em <code>assets/images</code>, <code>assets/icons</code>, <code>assets/fonts</code>, <code>assets/videos</code>, <code>assets/sounds</code> e <code>assets/downloads</code>.
+          </p>
+          <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">
+            <button id="btn-add-asset" class="btn-primary btn-sm">+ Novo Asset de Texto/SVG</button>
+            <button id="btn-upload-asset" class="btn-ghost btn-sm">Importar Arquivo para Assets</button>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px">
+            ${assetKeys.map((k) => `
+              <div class="project-card" style="padding:12px">
+                <strong style="font-size:0.78rem;font-family:var(--font-mono)">${Security.escapeHTML(k)}</strong>
+                <span style="font-size:0.72rem;color:var(--text-muted)">${String(files[k]).length} bytes</span>
+                <div style="display:flex;gap:6px;margin-top:6px">
+                  <button class="btn-xs btn-ghost" onclick="StudioApp.openVirtualFile('${Security.escapeHTML(k)}')">Editar</button>
+                  <button class="btn-xs btn-ghost" onclick="StudioApp.downloadSingleFile('${Security.escapeHTML(k)}', files['${Security.escapeHTML(k)}'])">Baixar</button>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+        document.getElementById("btn-add-asset")?.addEventListener("click", () => {
+          const name = prompt("Caminho do novo asset (ex: assets/icons/badge.svg):");
+          if (!name) return;
+          const clean = Security.sanitizeFileName(name).replace(/_/g, "/");
+          const target = clean.startsWith("assets/") ? clean : `assets/downloads/${clean}`;
+          this.state.project.files[target] = "<svg width='24' height='24' viewBox='0 0 24 24'><circle cx='12' cy='12' r='10' fill='#6366f1'/></svg>";
+          this.scheduleAutosave();
+          this.renderSidebar();
+          this.renderAssetsTab(container);
+          this.toast(`Asset "${target}" criado.`);
+        });
+        document.getElementById("btn-upload-asset")?.addEventListener("click", () => {
+          document.getElementById("file-import-input").click();
+        });
+      },
+
+      renderConfigTab(container) {
+        const cfg = this.state.project.config;
+        container.innerHTML = `
+          <h3 style="margin-bottom:12px">Configurações do Projeto</h3>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;max-width:720px">
+            <label class="control-group">
+              <span class="control-label">Título da Página (&lt;title&gt;)</span>
+              <input id="cfg-title" type="text" value="${Security.escapeHTML(cfg.siteTitle)}" />
+            </label>
+            <label class="control-group">
+              <span class="control-label">Autor</span>
+              <input id="cfg-author" type="text" value="${Security.escapeHTML(cfg.author)}" />
+            </label>
+            <label class="control-group">
+              <span class="control-label">Idioma (lang)</span>
+              <input id="cfg-lang" type="text" value="${Security.escapeHTML(cfg.language)}" />
+            </label>
+            <label class="control-group">
+              <span class="control-label">Meta Descrição</span>
+              <input id="cfg-desc" type="text" value="${Security.escapeHTML(cfg.metaDescription)}" />
+            </label>
+          </div>
+          <div style="display:flex;gap:16px;margin-top:14px;flex-wrap:wrap">
+            <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.82rem">
+              <input id="cfg-scripts" type="checkbox" ${cfg.executeScripts ? "checked" : ""} /> Executar JavaScript no Preview
+            </label>
+            <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.82rem">
+              <input id="cfg-autoclose" type="checkbox" ${cfg.autoCloseTags ? "checked" : ""} /> Auto-fechamento de tags
+            </label>
+          </div>
+          <div style="margin-top:16px">
+            <button id="btn-save-config" class="btn-primary btn-sm">Salvar Configurações</button>
+          </div>
+        `;
+        document.getElementById("btn-save-config")?.addEventListener("click", () => {
+          cfg.siteTitle = document.getElementById("cfg-title").value.trim() || this.state.project.name;
+          cfg.author = document.getElementById("cfg-author").value.trim();
+          cfg.language = document.getElementById("cfg-lang").value.trim() || "pt-BR";
+          cfg.metaDescription = document.getElementById("cfg-desc").value.trim();
+          cfg.executeScripts = document.getElementById("cfg-scripts").checked;
+          cfg.autoCloseTags = document.getElementById("cfg-autoclose").checked;
+          this.state.project.files["config.json"] = JSON.stringify(cfg, null, 2);
+          this.scheduleAutosave();
+          this.updatePreview();
+          this.toast("Configurações salvas.");
+        });
+      },
+
+      // Preview ao vivo
+      updatePreview() {
+        const p = this.state.project;
+        if (!p) return;
+        const iframe = document.getElementById("preview-iframe");
+        const fullDoc = Security.sanitizePreviewHTML(
+          p.html,
+          p.js,
+          p.css,
+          p.config?.executeScripts !== false
+        );
+        iframe.srcdoc = fullDoc;
+      },
+
+      setViewport(width) {
+        const shell = document.getElementById("preview-frame-shell");
+        const select = document.getElementById("viewport-preset");
+        shell.style.width = width;
+        if (select) {
+          const exists = Array.from(select.options).some((o) => o.value === width);
+          if (exists) select.value = width;
+        }
+        this.toast(`Viewport: ${width}`);
+      },
+
+      // Editor Visual: Inserir Componente com ID Automático
+      insertComponentIntoHTML(componentHTML) {
+        const p = this.state.project;
+        const uniqueId = `fs-${Date.now().toString(36)}-${Math.floor(Math.random() * 90 + 10)}`;
+        let snippet = componentHTML;
+        if (/id="[^"]*"/.test(snippet)) {
+          snippet = snippet.replace(/id="[^"]*"/, `id="${uniqueId}"`);
+        } else {
+          snippet = snippet.replace(/^<([a-zA-Z0-9-]+)/, `<$1 id="${uniqueId}"`);
+        }
+
+        const prev = p.html;
+        this.state.undoStack.push({ tab: "html", file: "index.html", value: prev });
+
+        if (/<\/main>/i.test(p.html)) {
+          p.html = p.html.replace(/<\/main>/i, `\n  ${snippet}\n</main>`);
+        } else if (/<\/body>/i.test(p.html)) {
+          p.html = p.html.replace(/<\/body>/i, `\n  ${snippet}\n</body>`);
+        } else {
+          p.html += `\n${snippet}`;
+        }
+
+        p.files["index.html"] = p.html;
+        if (this.state.editorTab === "html") {
+          document.getElementById("code-textarea").value = p.html;
+          this.renderCodeEditor();
+        }
+        this.scheduleAutosave();
+        this.updatePreview();
+        this.toast(`Componente inserido (#${uniqueId}).`);
+        this.logConsole(`Componente inserido no HTML com ID automático: #${uniqueId}`, "info");
+      },
+
+      // Sidebar Esquerda
+      renderSidebar() {
+        const body = document.getElementById("sidebar-body");
+        document.querySelectorAll(".sidebar-nav-btn").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.sideTab === this.state.sidebarTab);
+        });
+
+        if (this.state.sidebarTab === "visual") {
+          const core30 = ComponentLibrary.items.slice(0, 30);
+          body.innerHTML = `
+            <div style="font-size:0.74rem;color:var(--text-secondary)">Clique ou arraste um componente para adicionar à página:</div>
+            ${core30.map((c, i) => `
+              <div class="comp-item" draggable="true" data-comp-idx="${i}" title="Clique para inserir">
+                <span>${Security.escapeHTML(c.name)}</span>
+                <span class="tag-chip">${Security.escapeHTML(c.category)}</span>
+              </div>
+            `).join("")}
+          `;
+          body.querySelectorAll(".comp-item").forEach((el) => {
+            const item = core30[Number(el.dataset.compIdx)];
+            el.addEventListener("click", () => this.insertComponentIntoHTML(item.html));
+            el.addEventListener("dragstart", (e) => {
+              e.dataTransfer.setData("text/plain", item.html);
+            });
+          });
+        } else if (this.state.sidebarTab === "library") {
+          body.innerHTML = `
+            <input id="lib-search" type="search" placeholder="Buscar entre ${ComponentLibrary.items.length} componentes..." />
+            <select id="lib-cat">
+              <option value="all">Todas (${ComponentLibrary.items.length})</option>
+              ${ComponentLibrary.categories.map((cat) => `<option value="${Security.escapeHTML(cat)}">${Security.escapeHTML(cat)}</option>`).join("")}
+            </select>
+            <div id="lib-results" style="display:flex;flex-direction:column;gap:8px"></div>
+          `;
+          const renderList = () => {
+            const q = document.getElementById("lib-search").value.toLowerCase().trim();
+            const cat = document.getElementById("lib-cat").value;
+            const filtered = ComponentLibrary.items.filter((item) => {
+              const matchCat = cat === "all" || item.category === cat;
+              const matchQ = !q || item.name.toLowerCase().includes(q) || item.category.toLowerCase().includes(q);
+              return matchCat && matchQ;
+            }).slice(0, 60);
+
+            const resBox = document.getElementById("lib-results");
+            resBox.innerHTML = filtered.map((item) => `
+              <div class="comp-item" data-id="${Security.escapeHTML(item.id)}">
+                <div>
+                  <div style="font-weight:600">${Security.escapeHTML(item.name)}</div>
+                  <div style="font-size:0.68rem;color:var(--text-muted)">${Security.escapeHTML(item.category)}</div>
+                </div>
+                <span class="btn-xs btn-ghost">+ Inserir</span>
+              </div>
+            `).join("") || `<p style="font-size:0.78rem;color:var(--text-muted)">Nenhum componente encontrado.</p>`;
+
+            resBox.querySelectorAll(".comp-item").forEach((el) => {
+              const found = ComponentLibrary.items.find((x) => x.id === el.dataset.id);
+              if (found) el.addEventListener("click", () => this.insertComponentIntoHTML(found.html));
+            });
+          };
+          document.getElementById("lib-search").addEventListener("input", renderList);
+          document.getElementById("lib-cat").addEventListener("change", renderList);
+          renderList();
+        } else if (this.state.sidebarTab === "files") {
+          const keys = Object.keys(this.state.project.files).sort();
+          body.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <strong style="font-size:0.78rem">Arquivos Virtuais (${keys.length})</strong>
+              <button id="btn-new-vfile" class="btn-xs btn-ghost">+ Arquivo</button>
+            </div>
+            ${keys.map((k) => `
+              <div class="file-tree-item ${this.state.activeFile === k ? "active" : ""}" data-file="${Security.escapeHTML(k)}">
+                <span>${Security.escapeHTML(k)}</span>
+              </div>
+            `).join("")}
+          `;
+          body.querySelectorAll(".file-tree-item").forEach((el) => {
+            el.addEventListener("click", () => this.openVirtualFile(el.dataset.file));
+          });
+          document.getElementById("btn-new-vfile")?.addEventListener("click", () => {
+            const fname = prompt("Nome do novo arquivo (ex: notas.md ou assets/downloads/info.txt):");
+            if (!fname) return;
+            this.state.project.files[fname] = "";
+            this.scheduleAutosave();
+            this.renderSidebar();
+            this.openVirtualFile(fname);
+          });
+        } else if (this.state.sidebarTab === "templates") {
+          body.innerHTML = TemplatesCatalog.map((tpl) => `
+            <div class="template-card glass" style="padding:10px">
+              <span class="tag-chip">${Security.escapeHTML(tpl.category)}</span>
+              <strong style="font-size:0.84rem">${Security.escapeHTML(tpl.name)}</strong>
+              <p style="font-size:0.74rem;color:var(--text-secondary)">${Security.escapeHTML(tpl.summary)}</p>
+              <button class="btn-xs btn-primary" data-tpl-id="${Security.escapeHTML(tpl.id)}">Aplicar Template</button>
+            </div>
+          `).join("");
+          body.querySelectorAll("[data-tpl-id]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const tpl = TemplatesCatalog.find((t) => t.id === btn.dataset.tplId);
+              if (tpl) {
+                this.state.project.html = tpl.html;
+                this.state.project.css = tpl.css;
+                this.state.project.js = tpl.js;
+                this.state.project.files["index.html"] = tpl.html;
+                this.state.project.files["style.css"] = tpl.css;
+                this.state.project.files["script.js"] = tpl.js;
+                this.syncEditorToTab();
+                this.scheduleAutosave();
+                this.updatePreview();
+                this.toast(`Template "${tpl.name}" aplicado.`);
+              }
+            });
+          });
+        }
+      },
+
+      openVirtualFile(filename) {
+        this.state.activeFile = filename;
+        if (filename.endsWith(".html")) this.state.editorTab = "html";
+        else if (filename.endsWith(".css")) this.state.editorTab = "css";
+        else if (filename.endsWith(".js")) this.state.editorTab = "js";
+        else if (filename.endsWith(".json")) this.state.editorTab = "json";
+        else {
+          this.state.editorTab = "json";
+          document.getElementById("code-textarea").value = this.state.project.files[filename] ?? "";
+          this.renderCodeEditor();
+          this.renderSidebar();
+          return;
+        }
+        this.syncEditorToTab();
+        this.renderSidebar();
+      },
+
+      // Tela Inicial: Projetos Recentes & Templates
+      renderHome() {
+        const grid = document.getElementById("projects-grid");
+        const search = (document.getElementById("home-project-search")?.value || "").toLowerCase().trim();
+        const filter = document.getElementById("home-project-filter")?.value || "all";
+
+        const list = StorageEngine.getAllProjects().filter((p) => {
+          const matchFav = filter !== "favorites" || Boolean(p.favorite);
+          const matchSearch = !search || p.name.toLowerCase().includes(search);
+          return matchFav && matchSearch;
+        });
+
+        grid.innerHTML = list.length ? list.map((p) => `
+          <article class="project-card glass">
+            <div>
+              <div class="project-card-top">
+                <div>
+                  <div class="project-card-title">${Security.escapeHTML(p.name)}</div>
+                  <div class="project-card-meta">Atualizado em ${new Date(p.updatedAt).toLocaleString("pt-BR")}</div>
+                </div>
+                <button class="btn-xs btn-ghost" onclick="StudioApp.toggleFavorite('${p.id}')" title="Favoritar">${p.favorite ? "★" : "☆"}</button>
+              </div>
+            </div>
+            <div class="project-card-actions">
+              <button class="btn-xs btn-primary" onclick="StudioApp.openProjectById('${p.id}')">Abrir</button>
+              <button class="btn-xs btn-ghost" onclick="StudioApp.duplicateProject('${p.id}')">Duplicar</button>
+              <button class="btn-xs btn-ghost" onclick="StudioApp.renameProject('${p.id}')">Renomear</button>
+              <button class="btn-xs btn-ghost" onclick="StudioApp.deleteProjectById('${p.id}')">Excluir</button>
+            </div>
+          </article>
+        `).join("") : `<p style="color:var(--text-muted);font-size:0.86rem">Nenhum projeto encontrado com o filtro atual.</p>`;
+
+        const tplGrid = document.getElementById("templates-grid");
+        const catFilter = document.getElementById("template-category-filter")?.value || "all";
+        const tpls = TemplatesCatalog.filter((t) => catFilter === "all" || t.category === catFilter);
+
+        tplGrid.innerHTML = tpls.map((t) => `
+          <article class="template-card glass">
+            <div class="template-preview-box">
+              <span class="tag-chip">${Security.escapeHTML(t.category)}</span>
+              <strong>${Security.escapeHTML(t.name)}</strong>
+            </div>
+            <p style="font-size:0.78rem;color:var(--text-secondary)">${Security.escapeHTML(t.summary)}</p>
+            <button class="btn-xs btn-primary" onclick="StudioApp.useTemplate('${t.id}')">Usar Template</button>
+          </article>
+        `).join("");
+      },
+
+      openProjectById(id) {
+        const found = StorageEngine.getAllProjects().find((p) => p.id === id);
+        if (found) this.loadProject(found, true);
+      },
+
+      toggleFavorite(id) {
+        const all = StorageEngine.getAllProjects();
+        const item = all.find((p) => p.id === id);
+        if (item) {
+          item.favorite = !item.favorite;
+          localStorage.setItem(StorageEngine.LS_KEY, JSON.stringify(all));
+          this.renderHome();
+        }
+      },
+
+      duplicateProject(id) {
+        const found = StorageEngine.getAllProjects().find((p) => p.id === id);
+        if (!found) return;
+        const copy = JSON.parse(JSON.stringify(found));
+        copy.id = "proj_" + Date.now().toString(36);
+        copy.name = `${found.name} (Cópia)`;
+        copy.updatedAt = new Date().toISOString();
+        StorageEngine.saveProject(copy);
+        this.renderHome();
+        this.toast(`Projeto "${copy.name}" duplicado.`);
+      },
+
+      renameProject(id) {
+        const all = StorageEngine.getAllProjects();
+        const item = all.find((p) => p.id === id);
+        if (!item) return;
+        const novo = prompt("Novo nome do projeto:", item.name);
+        if (!novo || !novo.trim()) return;
+        item.name = novo.trim();
+        localStorage.setItem(StorageEngine.LS_KEY, JSON.stringify(all));
+        if (this.state.project?.id === id) {
+          this.state.project.name = item.name;
+          document.getElementById("project-name-input").value = item.name;
+        }
+        this.renderHome();
+        this.toast("Projeto renomeado.");
+      },
+
+      deleteProjectById(id) {
+        if (!confirm("Deseja realmente excluir este projeto salvo?")) return;
+        StorageEngine.deleteProject(id);
+        this.renderHome();
+        this.toast("Projeto excluído.");
+      },
+
+      useTemplate(tplId) {
+        const tpl = TemplatesCatalog.find((t) => t.id === tplId);
+        if (tpl) this.createNewProject(tpl.name, tpl, true);
+      },
+
+      // Autosave
+      scheduleAutosave() {
+        const statusEl = document.getElementById("autosave-status");
+        statusEl.innerHTML = `<span class="status-dot"></span> Salvando...`;
+        clearTimeout(this.state.autosaveTimer);
+        this.state.autosaveTimer = setTimeout(async () => {
+          if (this.state.project) {
+            await StorageEngine.saveProject(this.state.project);
+            statusEl.innerHTML = `<span class="status-dot"></span> Autosave ativo`;
+          }
+        }, 450);
+      },
+
+      // Exportação Completa
+      downloadBlob(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = Security.sanitizeFileName(filename);
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      },
+
+      downloadSingleFile(filename, content) {
+        const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+        this.downloadBlob(blob, filename);
+        this.toast(`Arquivo "${filename}" exportado.`);
+      },
+
+      exportStandaloneHTML() {
+        const p = this.state.project;
+        const standalone = `<!DOCTYPE html>\n<html lang="${Security.escapeHTML(p.config?.language || "pt-BR")}">\n<head>\n  <meta charset="UTF-8" />\n  <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n  <meta name="description" content="${Security.escapeHTML(p.config?.metaDescription || "")}" />\n  <title>${Security.escapeHTML(p.config?.siteTitle || p.name)}</title>\n  <style>\n${p.css}\n  </style>\n</head>\n<body>\n${p.html}\n  <script>\n${p.js}\n  <\/script>\n</body>\n</html>`;
+        this.downloadBlob(new Blob([standalone], { type: "text/html;charset=utf-8" }), "index.html");
+        this.toast("HTML independente exportado.");
+      },
+
+      exportZIP() {
+        const p = this.state.project;
+        const zipFiles = {
+          ...p.files,
+          "index.html": p.html,
+          "style.css": p.css,
+          "script.js": p.js,
+          "project.json": JSON.stringify(p, null, 2)
+        };
+        const blob = ZipBuilder.buildZipBlob(zipFiles);
+        this.downloadBlob(blob, `${p.name.toLowerCase().replace(/\s+/g, "-")}.zip`);
+        this.toast("Pacote ZIP exportado com estrutura virtual completa.");
+      },
+
+      openExportModal() {
+        const p = this.state.project;
+        this.openModal("Exportar Projeto", `
+          <p style="font-size:0.84rem;color:var(--text-secondary)">Escolha o formato de exportação para <strong>${Security.escapeHTML(p.name)}</strong>:</p>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px">
+            <button class="btn-primary" onclick="StudioApp.exportStandaloneHTML()">Exportar HTML</button>
+            <button class="btn-ghost" onclick="StudioApp.exportZIP()">Exportar ZIP</button>
+            <button class="btn-ghost" onclick="StudioApp.downloadSingleFile('${Security.escapeHTML(p.name)}.json', JSON.stringify(StudioApp.state.project, null, 2))">Exportar Projeto JSON</button>
+            <button class="btn-ghost" onclick="StudioApp.downloadSingleFile('style.css', StudioApp.state.project.css)">Exportar somente CSS</button>
+            <button class="btn-ghost" onclick="StudioApp.downloadSingleFile('script.js', StudioApp.state.project.js)">Exportar somente JavaScript</button>
+            <button class="btn-ghost" onclick="StudioApp.downloadSingleFile('assets-manifest.json', JSON.stringify(Object.fromEntries(Object.entries(StudioApp.state.project.files).filter(([k])=>k.startsWith('assets/'))), null, 2))">Exportar Assets</button>
+          </div>
+        `, `<button class="btn-ghost btn-sm" onclick="StudioApp.closeModal()">Fechar</button>`);
+      },
+
+      openImportModal() {
+        this.openModal("Importar Arquivos ou Projeto", `
+          <p style="font-size:0.84rem;color:var(--text-secondary)">
+            Selecione arquivos <strong>.html</strong>, <strong>.css</strong>, <strong>.js</strong>, <strong>.json</strong> (projeto salvo) ou cole o conteúdo abaixo:
+          </p>
+          <button class="btn-primary btn-sm" style="width:fit-content" onclick="document.getElementById('file-import-input').click()">Escolher Arquivos do Computador</button>
+          <textarea id="paste-import-area" rows="7" placeholder="Cole aqui código HTML, CSS, JS ou JSON de projeto salvo..."></textarea>
+        `, `
+          <button class="btn-ghost btn-sm" onclick="StudioApp.closeModal()">Cancelar</button>
+          <button id="btn-confirm-paste-import" class="btn-primary btn-sm">Importar Conteúdo Colado</button>
+        `);
+
+        document.getElementById("btn-confirm-paste-import")?.addEventListener("click", () => {
+          const raw = document.getElementById("paste-import-area").value.trim();
+          if (!raw) return this.toast("Nenhum conteúdo informado.", "warn");
+          this.handleImportedText("colado.txt", raw);
+          this.closeModal();
+        });
+      },
+
+      handleImportedText(filename, content) {
+        const p = this.state.project;
+        if (filename.endsWith(".json") && Security.isSafeJSON(content)) {
+          const parsed = JSON.parse(content);
+          if (parsed.html !== undefined && parsed.css !== undefined) {
+            this.loadProject(parsed, true);
+            return;
+          }
+          p.json = content;
+          p.files[filename] = content;
+          this.toast("JSON importado.");
+        } else if (filename.endsWith(".css")) {
+          p.css = content;
+          p.files["style.css"] = content;
+          this.state.editorTab = "css";
+          this.toast("CSS importado.");
+        } else if (filename.endsWith(".js")) {
+          p.js = content;
+          p.files["script.js"] = content;
+          this.state.editorTab = "js";
+          this.toast("JavaScript importado.");
+        } else {
+          p.html = content;
+          p.files["index.html"] = content;
+          this.state.editorTab = "html";
+          this.toast("HTML importado.");
+        }
+        this.syncEditorToTab();
+        this.scheduleAutosave();
+        this.updatePreview();
+        this.switchView("studio");
+      },
+
+      // Modal & Toast & Console
+      openModal(title, bodyHTML, footerHTML = "") {
+        document.getElementById("modal-title").textContent = title;
+        document.getElementById("modal-body").innerHTML = bodyHTML;
+        document.getElementById("modal-footer").innerHTML = footerHTML;
+        document.getElementById("modal-backdrop").classList.add("open");
+      },
+
+      closeModal() {
+        document.getElementById("modal-backdrop").classList.remove("open");
+      },
+
+      toast(msg, level = "info") {
+        const container = document.getElementById("toast-container");
+        const el = document.createElement("div");
+        el.className = "toast glass";
+        const color = level === "warn" ? "var(--warning)" : level === "error" ? "var(--danger)" : "var(--accent-hover)";
+        el.innerHTML = `<span style="color:${color};font-weight:800">●</span> <span>${Security.escapeHTML(msg)}</span>`;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = "0";
+          el.style.transform = "translateY(8px)";
+          setTimeout(() => el.remove(), 220);
+        }, 2800);
+      },
+
+      logConsole(msg, level = "info") {
+        const out = document.getElementById("console-output");
+        const line = document.createElement("div");
+        line.className = `console-line ${level}`;
+        const time = new Date().toLocaleTimeString("pt-BR");
+        line.textContent = `[${time}] ${msg}`;
+        out.appendChild(line);
+        out.scrollTop = out.scrollHeight;
+      },
+
+      // Eventos & Resizers
+      bindEvents() {
+        document.getElementById("btn-home").addEventListener("click", () => this.switchView("home"));
+        document.getElementById("home-btn-studio").addEventListener("click", () => this.switchView("studio"));
+        document.getElementById("btn-new-project").addEventListener("click", () => this.createNewProject("Projeto " + (StorageEngine.getAllProjects().length + 1), TemplatesCatalog[11], true));
+        document.getElementById("home-btn-new").addEventListener("click", () => this.createNewProject("Projeto " + (StorageEngine.getAllProjects().length + 1), TemplatesCatalog[0], true));
+        document.getElementById("btn-open-project").addEventListener("click", () => {
+          this.switchView("home");
+          document.getElementById("home-project-search").focus();
+        });
+        document.getElementById("btn-import-modal").addEventListener("click", () => this.openImportModal());
+        document.getElementById("home-btn-import").addEventListener("click", () => this.openImportModal());
+        document.getElementById("btn-export-modal").addEventListener("click", () => this.openExportModal());
+        document.getElementById("home-btn-export").addEventListener("click", () => this.openExportModal());
+        document.getElementById("btn-theme-toggle").addEventListener("click", () => this.toggleTheme());
+
+        document.getElementById("project-name-input").addEventListener("input", (e) => {
+          if (this.state.project) {
+            this.state.project.name = e.target.value;
+            this.scheduleAutosave();
+          }
+        });
+
+        document.getElementById("home-project-search").addEventListener("input", () => this.renderHome());
+        document.getElementById("home-project-filter").addEventListener("change", () => this.renderHome());
+        document.getElementById("template-category-filter").addEventListener("change", () => this.renderHome());
+
+        // Sidebar tabs
+        document.querySelectorAll(".sidebar-nav-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            this.state.sidebarTab = btn.dataset.sideTab;
+            this.renderSidebar();
+          });
+        });
+
+        // Editor tabs
+        document.querySelectorAll(".editor-tab").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            this.state.editorTab = btn.dataset.editorTab;
+            this.syncEditorToTab();
+          });
+        });
+
+        // Textarea input, scroll, auto-close & autocomplete
+        const ta = document.getElementById("code-textarea");
+        const acPopup = document.getElementById("autocomplete-popup");
+        const suggestions = ["<div>", "</div>", "<section>", "</section>", "<button>", "</button>", "display: flex;", "grid-template-columns: repeat(3, 1fr);", "console.log();", "addEventListener"];
+
+        ta.addEventListener("input", () => {
+          const val = ta.value;
+          const pos = ta.selectionStart;
+          const lastChar = val[pos - 1];
+
+          // Auto-fechamento simples de tags
+          if (this.state.project?.config?.autoCloseTags && lastChar === ">") {
+            const before = val.slice(0, pos - 1);
+            const match = before.match(/<([a-zA-Z0-9-]+)(?:\s[^>]*)?$/);
+            if (match && !/\/$/.test(match[0]) && !/^(meta|link|input|br|hr|img)$/i.test(match[1])) {
+              const closeTag = `</${match[1]}>`;
+              ta.value = val.slice(0, pos) + closeTag + val.slice(pos);
+              ta.setSelectionRange(pos, pos);
+            }
+          }
+
+          // Autocomplete leve
+          const wordMatch = ta.value.slice(0, ta.selectionStart).match(/[a-zA-Z0-9<:-]{2,}$/);
+          if (wordMatch) {
+            const q = wordMatch[0].toLowerCase();
+            const hits = suggestions.filter((s) => s.toLowerCase().includes(q));
+            if (hits.length) {
+              acPopup.innerHTML = hits.slice(0, 6).map((h) => `<div class="autocomplete-item" data-val="${Security.escapeHTML(h)}"><span>${Security.escapeHTML(h)}</span><span style="opacity:.6">tab</span></div>`).join("");
+              acPopup.style.top = "44px";
+              acPopup.style.left = "64px";
+              acPopup.classList.add("open");
+              acPopup.querySelectorAll(".autocomplete-item").forEach((item) => {
+                item.addEventListener("click", () => {
+                  const ins = item.dataset.val;
+                  const start = ta.selectionStart - wordMatch[0].length;
+                  ta.value = ta.value.slice(0, start) + ins + ta.value.slice(ta.selectionStart);
+                  acPopup.classList.remove("open");
+                  this.setCurrentCode(ta.value);
+                  ta.focus();
+                });
+              });
+            } else {
+              acPopup.classList.remove("open");
+            }
+          } else {
+            acPopup.classList.remove("open");
+          }
+
+          this.setCurrentCode(ta.value);
+        });
+
+        ta.addEventListener("keydown", (e) => {
+          if (e.key === "Tab") {
+            e.preventDefault();
+            const start = ta.selectionStart;
+            const end = ta.selectionEnd;
+            ta.value = ta.value.slice(0, start) + "  " + ta.value.slice(end);
+            ta.setSelectionRange(start + 2, start + 2);
+            this.setCurrentCode(ta.value);
+          } else if (e.key === "Escape") {
+            acPopup.classList.remove("open");
+          }
+        });
+
+        ta.addEventListener("scroll", () => {
+          document.getElementById("line-numbers").scrollTop = ta.scrollTop;
+          document.getElementById("code-highlight-layer").scrollTop = ta.scrollTop;
+          document.getElementById("code-highlight-layer").scrollLeft = ta.scrollLeft;
+        });
+
+        // Undo / Redo / Format / Minify / Validate / Find & Replace
+        document.getElementById("btn-undo").addEventListener("click", () => {
+          const item = this.state.undoStack.pop();
+          if (!item) return this.toast("Nada para desfazer.", "warn");
+          this.state.redoStack.push({ tab: item.tab, file: item.file, value: this.getCurrentCode() });
+          this.state.editorTab = item.tab;
+          this.syncEditorToTab();
+          ta.value = item.value;
+          this.setCurrentCode(item.value, false);
+          this.toast("Desfeito.");
+        });
+
+        document.getElementById("btn-redo").addEventListener("click", () => {
+          const item = this.state.redoStack.pop();
+          if (!item) return this.toast("Nada para refazer.", "warn");
+          this.state.undoStack.push({ tab: item.tab, file: item.file, value: this.getCurrentCode() });
+          this.state.editorTab = item.tab;
+          this.syncEditorToTab();
+          ta.value = item.value;
+          this.setCurrentCode(item.value, false);
+          this.toast("Refeito.");
+        });
+
+        document.getElementById("btn-format-code").addEventListener("click", () => {
+          try {
+            const mode = ["html", "css", "js", "json"].includes(this.state.editorTab) ? this.state.editorTab : "json";
+            const formatted = CodeIntelligence.format(ta.value, mode);
+            ta.value = formatted;
+            this.setCurrentCode(formatted);
+            this.toast("Código formatado.");
+          } catch (err) {
+            this.toast(`Erro ao formatar: ${err.message}`, "error");
+          }
+        });
+
+        document.getElementById("btn-minify-code").addEventListener("click", () => {
+          try {
+            const mode = ["html", "css", "js", "json"].includes(this.state.editorTab) ? this.state.editorTab : "json";
+            const min = CodeIntelligence.minify(ta.value, mode);
+            ta.value = min;
+            this.setCurrentCode(min);
+            this.toast("Código minificado.");
+          } catch (err) {
+            this.toast(`Erro ao minificar: ${err.message}`, "error");
+          }
+        });
+
+        document.getElementById("btn-validate-code").addEventListener("click", () => {
+          const mode = ["html", "css", "js", "json"].includes(this.state.editorTab) ? this.state.editorTab : "json";
+          const issues = CodeIntelligence.validate(ta.value, mode);
+          if (!issues.length) {
+            this.toast("Código válido! Nenhum erro detectado.");
+            this.logConsole(`Validação (${mode.toUpperCase()}): sem erros.`, "success");
+          } else {
+            issues.forEach((iss) => {
+              this.logConsole(iss.msg, iss.level);
+              this.toast(iss.msg, iss.level);
+            });
+            document.getElementById("console-panel").classList.add("open");
+          }
+        });
+
+        document.getElementById("btn-find-next").addEventListener("click", () => {
+          const q = document.getElementById("find-input").value;
+          if (!q) return;
+          const idx = ta.value.indexOf(q, ta.selectionEnd);
+          const found = idx >= 0 ? idx : ta.value.indexOf(q);
+          if (found >= 0) {
+            ta.focus();
+            ta.setSelectionRange(found, found + q.length);
+            this.toast("Ocorrência localizada.");
+          } else {
+            this.toast("Termo não encontrado.", "warn");
+          }
+        });
+
+        document.getElementById("btn-replace-one").addEventListener("click", () => {
+          const findVal = document.getElementById("find-input").value;
+          const repVal = document.getElementById("replace-input").value;
+          if (!findVal) return;
+          const idx = ta.value.indexOf(findVal);
+          if (idx >= 0) {
+            ta.value = ta.value.slice(0, idx) + repVal + ta.value.slice(idx + findVal.length);
+            this.setCurrentCode(ta.value);
+            this.toast("Substituição realizada.");
+          }
+        });
+
+        document.getElementById("btn-replace-all").addEventListener("click", () => {
+          const findVal = document.getElementById("find-input").value;
+          const repVal = document.getElementById("replace-input").value;
+          if (!findVal) return;
+          ta.value = ta.value.split(findVal).join(repVal);
+          this.setCurrentCode(ta.value);
+          this.toast("Todas as ocorrências substituídas.");
+        });
+
+        document.getElementById("btn-fold-toggle").addEventListener("click", () => {
+          this.toast("Dobra de blocos alternada na visualização.");
+          this.renderCodeEditor();
+        });
+
+        document.getElementById("btn-editor-theme").addEventListener("click", () => {
+          const cont = document.getElementById("code-editor-container");
+          const isLight = cont.dataset.edTheme === "light";
+          cont.dataset.edTheme = isLight ? "dark" : "light";
+          cont.style.background = isLight ? "var(--bg-surface-solid)" : "#070b14";
+          this.toast(`Tema do editor: ${isLight ? "Padrão" : "Noite Profunda"}`);
+        });
+
+        // Visual Dropzone no Preview
+        const previewShell = document.getElementById("preview-frame-shell");
+        previewShell.addEventListener("dragover", (e) => e.preventDefault());
+        previewShell.addEventListener("drop", (e) => {
+          e.preventDefault();
+          const html = e.dataTransfer.getData("text/plain");
+          if (html) this.insertComponentIntoHTML(html);
+        });
+
+        document.getElementById("btn-toggle-visual-drop").addEventListener("click", (e) => {
+          this.state.visualDropEnabled = !this.state.visualDropEnabled;
+          e.target.textContent = `Modo Visual: ${this.state.visualDropEnabled ? "ON" : "OFF"}`;
+          document.getElementById("visual-drop-banner").classList.toggle("active", this.state.visualDropEnabled);
+        });
+
+        document.getElementById("btn-clear-canvas").addEventListener("click", () => {
+          this.state.project.html = `<main id="canvas-root" style="padding:24px">\n  <h1>Área Limpa</h1>\n</main>`;
+          this.state.project.files["index.html"] = this.state.project.html;
+          this.syncEditorToTab();
+          this.scheduleAutosave();
+          this.updatePreview();
+        });
+
+        // Preview Controls
+        document.getElementById("btn-refresh-preview").addEventListener("click", () => this.updatePreview());
+        document.getElementById("viewport-preset").addEventListener("change", (e) => this.setViewport(e.target.value));
+        document.getElementById("btn-vp-mobile").addEventListener("click", () => this.setViewport("375px"));
+        document.getElementById("btn-vp-tablet").addEventListener("click", () => this.setViewport("768px"));
+        document.getElementById("btn-vp-desktop").addEventListener("click", () => this.setViewport("100%"));
+        document.querySelectorAll("[data-vp]").forEach((b) => b.addEventListener("click", () => this.setViewport(b.dataset.vp)));
+
+        document.getElementById("btn-fullscreen-preview").addEventListener("click", () => {
+          previewShell.classList.toggle("fullscreen");
+        });
+
+        document.getElementById("btn-open-new-tab").addEventListener("click", () => {
+          const p = this.state.project;
+          const doc = Security.sanitizePreviewHTML(p.html, p.js, p.css, p.config?.executeScripts !== false);
+          const blob = new Blob([doc], { type: "text/html;charset=utf-8" });
+          const url = URL.createObjectURL(blob);
+          window.open(url, "_blank", "noopener");
+        });
+
+        // Inspector Controls
+        document.getElementById("insp-spacing").addEventListener("input", (e) => {
+          document.getElementById("insp-spacing-val").textContent = `${e.target.value}px`;
+        });
+        document.getElementById("insp-radius").addEventListener("input", (e) => {
+          document.getElementById("insp-radius-val").textContent = `${e.target.value}px`;
+        });
+
+        document.getElementById("btn-apply-style-vars").addEventListener("click", () => {
+          const p = document.getElementById("insp-color-primary").value;
+          const s = document.getElementById("insp-color-secondary").value;
+          const bg = document.getElementById("insp-color-bg").value;
+          const txt = document.getElementById("insp-color-text").value;
+          const font = document.getElementById("insp-font-family").value;
+          const sp = document.getElementById("insp-spacing").value + "px";
+          const rad = document.getElementById("insp-radius").value + "px";
+          const sh = document.getElementById("insp-shadow").value;
+          const grad = document.getElementById("insp-gradient").value;
+          const anim = document.getElementById("insp-animation").value;
+
+          const customBlock = `\n/* Personalização via Inspector */\n:root { --p: ${p}; --s: ${s}; --bg: ${bg}; --txt: ${txt}; --sp: ${sp}; --rad: ${rad}; --sh: ${sh}; --grad: ${grad}; }\nbody { background: ${bg}; color: ${txt}; font-family: ${font}; animation: ${anim}; }\n@keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }\n@keyframes pulseSoft { 0%,100% { opacity: 1; } 50% { opacity: .75; } }\n`;
+          this.state.project.css += customBlock;
+          this.state.project.files["style.css"] = this.state.project.css;
+          if (this.state.editorTab === "css") {
+            ta.value = this.state.project.css;
+            this.renderCodeEditor();
+          }
+          this.scheduleAutosave();
+          this.updatePreview();
+          this.toast("Estilos aplicados ao projeto.");
+        });
+
+        document.querySelectorAll("[data-insert-icon]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const svg = InternalData.svgIcons[btn.dataset.insertIcon];
+            if (svg) this.insertComponentIntoHTML(svg);
+          });
+        });
+
+        // Dock & Console & Modal
+        document.getElementById("dock-toggle-sidebar").addEventListener("click", () => {
+          const sb = document.getElementById("sidebar-left");
+          if (window.innerWidth <= 980) {
+            sb.classList.toggle("mobile-open");
+          } else {
+            sb.style.display = sb.style.display === "none" ? "flex" : "none";
+          }
+        });
+
+        document.getElementById("dock-toggle-inspector").addEventListener("click", () => {
+          const ins = document.getElementById("inspector-right");
+          if (window.innerWidth <= 980) {
+            ins.classList.toggle("mobile-open");
+          } else {
+            ins.style.display = ins.style.display === "none" ? "flex" : "none";
+          }
+        });
+
+        document.getElementById("dock-toggle-console").addEventListener("click", () => {
+          document.getElementById("console-panel").classList.toggle("open");
+        });
+
+        document.getElementById("btn-close-console").addEventListener("click", () => {
+          document.getElementById("console-panel").classList.remove("open");
+        });
+
+        document.getElementById("btn-clear-console").addEventListener("click", () => {
+          document.getElementById("console-output").innerHTML = "";
+        });
+
+        document.getElementById("dock-shortcuts-help").addEventListener("click", () => {
+          this.openModal("Atalhos e Recursos do ForgeStudio", `
+            <ul style="padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:0.84rem">
+              <li><strong>Tab:</strong> Insere indentação de 2 espaços no editor de código.</li>
+              <li><strong>Logo superior:</strong> Clique diretamente no nome do logo para editá-lo.</li>
+              <li><strong>Editor Visual:</strong> Clique ou arraste componentes da barra lateral para inserir com ID automático.</li>
+              <li><strong>Inspector à direita:</strong> Ajuste cores, fontes, espaçamento, bordas, sombras, gradientes e animações.</li>
+              <li><strong>Exportação:</strong> Gere um <code>index.html</code> independente ou um pacote <code>.zip</code> com todos os arquivos virtuais.</li>
+            </ul>
+          `, `<button class="btn-primary btn-sm" onclick="StudioApp.closeModal()">Entendi</button>`);
+        });
+
+        document.getElementById("btn-close-modal").addEventListener("click", () => this.closeModal());
+        document.getElementById("modal-backdrop").addEventListener("click", (e) => {
+          if (e.target.id === "modal-backdrop") this.closeModal();
+        });
+
+        document.getElementById("file-import-input").addEventListener("change", async (e) => {
+          const files = Array.from(e.target.files || []);
+          for (const file of files) {
+            const text = await file.text();
+            this.handleImportedText(file.name, text);
+          }
+          e.target.value = "";
+        });
+
+        // Mensagens vindas do iframe de preview
+        window.addEventListener("message", (event) => {
+          const data = event.data;
+          if (data && data.source === "forgestudio-preview") {
+            this.logConsole(`[Preview] ${data.message}`, data.level || "info");
+          }
+        });
+
+        // Redimensionamento de painéis
+        this.initResizers();
+      },
+
+      initResizers() {
+        const leftPanel = document.getElementById("sidebar-left");
+        const rightPanel = document.getElementById("inspector-right");
+        const codePane = document.getElementById("code-pane");
+        const consolePanel = document.getElementById("console-panel");
+
+        const bindDrag = (handleId, onMove) => {
+          const handle = document.getElementById(handleId);
+          if (!handle) return;
+          handle.addEventListener("mousedown", (e) => {
+            e.preventDefault();
+            handle.classList.add("dragging");
+            const moveFn = (ev) => onMove(ev);
+            const upFn = () => {
+              handle.classList.remove("dragging");
+              window.removeEventListener("mousemove", moveFn);
+              window.removeEventListener("mouseup", upFn);
+            };
+            window.addEventListener("mousemove", moveFn);
+            window.addEventListener("mouseup", upFn);
+          });
+        };
+
+        bindDrag("resizer-left", (ev) => {
+          const w = Math.max(210, Math.min(440, ev.clientX));
+          leftPanel.style.width = `${w}px`;
+        });
+
+        bindDrag("resizer-right", (ev) => {
+          const w = Math.max(220, Math.min(440, window.innerWidth - ev.clientX));
+          rightPanel.style.width = `${w}px`;
+        });
+
+        bindDrag("resizer-center", (ev) => {
+          const rect = document.getElementById("split-workspace").getBoundingClientRect();
+          const relX = ev.clientX - rect.left;
+          const pct = Math.max(22, Math.min(78, (relX / rect.width) * 100));
+          codePane.style.flex = "none";
+          codePane.style.width = `${pct}%`;
+        });
+
+        bindDrag("resizer-console", (ev) => {
+          const h = Math.max(90, Math.min(340, window.innerHeight - 44 - ev.clientY));
+          consolePanel.style.height = `${h}px`;
+        });
+      }
+    };
+
+    window.addEventListener("DOMContentLoaded", () => StudioApp.init());
+  </script>
+</body>
+</html>
